@@ -146,6 +146,14 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
   // Which tab opens (#343): `/trash` lands here with `?tab=bin`. The rule is
   // rideTabOf's, in src/rides/tabs.ts.
   const tab = rideTabOf(c.req.query('tab'))
+  // Each tab's own address, written into the bar on a switch by tabs.js.
+  const tabHref = (t: string) => {
+    const q = new URLSearchParams()
+    if (t !== 'mine') q.set('tab', t)
+    if (showAll) q.set('show', 'all')
+    const qs = q.toString()
+    return qs ? `/rides?${qs}` : '/rides'
+  }
   const binError = c.req.query('error')
 
   const [owned, [{ n: ownedCount }], joined, friendly, publik, feed, binned, dateFormat, units] = await Promise.all([
@@ -236,6 +244,7 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
             class={`page-tab${tab === 'mine' ? ' is-active' : ''}`}
             role="tab"
             id="tab-mine"
+            data-href={tabHref('mine')}
             aria-controls="rides-mine"
             aria-selected={tab === 'mine' ? 'true' : 'false'}
             tabindex={tab === 'mine' ? undefined : -1}
@@ -247,6 +256,7 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
             class={`page-tab${tab === 'friends' ? ' is-active' : ''}`}
             role="tab"
             id="tab-friends"
+            data-href={tabHref('friends')}
             data-tip="rides-friends"
             title="Rides your friends have shared"
             aria-controls="rides-friends"
@@ -266,6 +276,7 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
             class={`page-tab${tab === 'following' ? ' is-active' : ''}`}
             role="tab"
             id="tab-following"
+            data-href={tabHref('following')}
             data-tip="rides-following"
             title={`${Wds(w, 'journey')} from ${wds(w, 'person')} you follow`}
             aria-controls="rides-following"
@@ -279,6 +290,7 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
             class={`page-tab${tab === 'public' ? ' is-active' : ''}`}
             role="tab"
             id="tab-public"
+            data-href={tabHref('public')}
             aria-controls="rides-public"
             aria-selected={tab === 'public' ? 'true' : 'false'}
             tabindex={tab === 'public' ? undefined : -1}
@@ -297,6 +309,7 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
             class={`page-tab${tab === 'bin' ? ' is-active' : ''}`}
             role="tab"
             id="tab-bin"
+            data-href={tabHref('bin')}
             aria-controls="rides-bin"
             aria-selected={tab === 'bin' ? 'true' : 'false'}
             tabindex={tab === 'bin' ? undefined : -1}

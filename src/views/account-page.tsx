@@ -64,6 +64,16 @@ import { connectedApps } from '../oauth/service'
 
 export type AccountTab = 'preferences' | 'profile' | 'paddock' | 'places' | 'robots'
 
+/** The door each tab has of its own, which tabs.js writes into the address bar on a
+ *  switch so the page's URL is always a link to the tab on screen. */
+export const ACCOUNT_TAB_PATH: Record<AccountTab, string> = {
+  preferences: '/settings',
+  profile: '/profile',
+  paddock: '/paddock',
+  places: '/places',
+  robots: '/robots',
+}
+
 // The Paddock and Places tabs are static markup driven by paddock.js and
 // places.js against their APIs, so they render here rather than arriving from a
 // route module. Each sits in a `.profile-form` div so the fieldset takes the card
@@ -360,6 +370,7 @@ export async function accountPage(
           class={`page-tab${tabOn('preferences') ? ' is-active' : ''}`}
           role="tab"
           id="tab-preferences"
+          data-href={ACCOUNT_TAB_PATH.preferences}
           aria-controls="panel-preferences"
           aria-selected={tabOn('preferences') ? 'true' : 'false'}
           tabindex={tabOn('preferences') ? undefined : -1}
@@ -371,6 +382,7 @@ export async function accountPage(
           class={`page-tab${tabOn('profile') ? ' is-active' : ''}`}
           role="tab"
           id="tab-profile"
+          data-href={ACCOUNT_TAB_PATH.profile}
           aria-controls="panel-profile"
           aria-selected={tabOn('profile') ? 'true' : 'false'}
           tabindex={tabOn('profile') ? undefined : -1}
@@ -382,6 +394,7 @@ export async function accountPage(
           class={`page-tab${tabOn('paddock') ? ' is-active' : ''}`}
           role="tab"
           id="tab-paddock"
+          data-href={ACCOUNT_TAB_PATH.paddock}
           aria-controls="panel-paddock"
           aria-selected={tabOn('paddock') ? 'true' : 'false'}
           tabindex={tabOn('paddock') ? undefined : -1}
@@ -393,6 +406,7 @@ export async function accountPage(
           class={`page-tab${tabOn('places') ? ' is-active' : ''}`}
           role="tab"
           id="tab-places"
+          data-href={ACCOUNT_TAB_PATH.places}
           aria-controls="panel-places"
           aria-selected={tabOn('places') ? 'true' : 'false'}
           tabindex={tabOn('places') ? undefined : -1}
@@ -404,6 +418,7 @@ export async function accountPage(
           class={`page-tab${tabOn('robots') ? ' is-active' : ''}`}
           role="tab"
           id="tab-robots"
+          data-href={ACCOUNT_TAB_PATH.robots}
           aria-controls="panel-robots"
           aria-selected={tabOn('robots') ? 'true' : 'false'}
           tabindex={tabOn('robots') ? undefined : -1}
