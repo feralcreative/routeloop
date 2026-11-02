@@ -76,6 +76,19 @@
           panel.classList.toggle("is-active", on);
         }
       }
+      // THE ADDRESS BAR FOLLOWS THE TAB, so a copied or bookmarked URL opens the tab
+      // on screen. Every page tab has a door of its own (`data-href`, rendered by
+      // the server); the builder's strip carries none and is untouched. Replaced,
+      // not pushed: switching a tab is not a navigation, and Back walking through
+      // every tab pressed would be.
+      const href = tab.dataset.href;
+      if (href && href !== location.pathname + location.search) {
+        try {
+          history.replaceState(history.state, "", href);
+        } catch {
+          // A sandboxed frame can refuse; the tab still switched.
+        }
+      }
       if (onSelect) onSelect(tab);
     }
 
