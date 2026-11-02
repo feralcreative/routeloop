@@ -77,12 +77,25 @@
         }
       }
       // THE ADDRESS BAR FOLLOWS THE TAB, so a copied or bookmarked URL opens the tab
-      // on screen. Every page tab has a door of its own (`data-href`, rendered by
-      // the server); the builder's strip carries none and is untouched. Replaced,
-      // not pushed: switching a tab is not a navigation, and Back walking through
-      // every tab pressed would be.
-      const href = tab.dataset.href;
-      if (href && href !== location.pathname + location.search) {
+      // on screen. A page tab has a door of its own (`data-href`, rendered by the
+      // server). The builder's strip is one page whose address changes under it (a
+      // new ride gets its id on the first save), so it names a query parameter
+      // instead (`data-tab-param` on the strip, `data-tab` on each tab) and the rest
+      // of the address is kept; the first tab is the default and clears it.
+      // Replaced, not pushed: switching a tab is not a navigation, and Back walking
+      // through every tab pressed would be.
+      let href = tab.dataset.href;
+      const param = strip.dataset.tabParam;
+      if (!href && param && tab.dataset.tab) {
+        const url = new URL(location.href);
+        if (tab === tabs[0]) url.searchParams.delete(param);
+        else url.searchParams.set(param, tab.dataset.tab);
+        // A hash naming a tab is the older form of this link (`#riders`); the
+        // parameter says it now, and a stale hash would reopen that tab on reload.
+        if (tabs.some((t) => "#" + t.dataset.tab === url.hash)) url.hash = "";
+        href = url.pathname + url.search + url.hash;
+      }
+      if (href && href !== location.pathname + location.search + (tab.dataset.href ? "" : location.hash)) {
         try {
           history.replaceState(history.state, "", href);
         } catch {
