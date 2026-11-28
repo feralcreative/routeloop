@@ -2234,9 +2234,8 @@ body.is-arming #map div {
   opacity: 1;
 }
 
-// Road reports (#48, #53). A warning diamond, amber for advice and red for a
-// closure, the sign vocabulary the fuel overlay already speaks: amber is advice,
-// red is a verdict. A closure dated outside its season goes quiet rather than away.
+// Road reports (#48, #53). A work-zone diamond, $detour orange for advice and red
+// for a closure, matching the report button: orange is advice, red is a verdict. A closure dated outside its season goes quiet rather than away.
 .rr-diamond {
   display: grid;
   place-items: center;
@@ -2246,7 +2245,7 @@ body.is-arming #map div {
   transform: rotate(45deg);
   border: 2px solid $ink-light;
   border-radius: 3px;
-  background: $warning;
+  background: $detour;
   color: $ink-dark;
   box-shadow: rgba(0, 0, 0, 0.35) 0 1px 3px;
 
@@ -2359,7 +2358,7 @@ body.is-arming #map div {
     height: 1.1rem;
     margin-top: 0.1rem;
     border-radius: 3px;
-    background: $warning;
+    background: $detour;
     color: $ink-dark;
     font-size: 0.7rem;
     font-weight: 700;

@@ -4027,21 +4027,20 @@ html.map-page:has(.map-timeline:not([hidden]) .time-profile:not([hidden])) {
   padding: 0 0.8rem;
 }
 
-// In the map's control column, sized like .map-report: the roadbot in a circle.
-// A guide-sign disc, $interstate under a white keyline, with the head knocked out
-// in the legend's white and its visor and grill showing the field through.
+// In the map's control column, sized like .map-report: the roadbot on a yellow
+// circle. $yield is a BLACK-legend field in every palette, so the head and the
+// keyline are $ink-dark, never white.
 .map-ask {
   @include controls.map-sign;
   width: 48px;
   height: 48px;
   margin-right: 12px;
-  padding: 7px 7px 9px;
+  padding: 9px;
   border-radius: 50%;
-  background: $interstate;
-  color: $ink-light;
-  --bot-face: #{$interstate};
+  background: $yield;
+  color: $ink-dark;
   box-shadow:
-    inset 0 0 0 2px $ink-light,
+    inset 0 0 0 2px $ink-dark,
     0 1px 4px rgba(0, 0, 0, 0.45);
   transition: box-shadow 0.12s;
 
@@ -4055,9 +4054,9 @@ html.map-page:has(.map-timeline:not([hidden]) .time-profile:not([hidden])) {
 
   &.is-open {
     box-shadow:
-      inset 0 0 0 2px $ink-light,
-      0 0 0 3px $ink-light,
-      0 0 8px 4px $interstate;
+      inset 0 0 0 2px $ink-dark,
+      0 0 0 3px $ink-dark,
+      0 0 8px 4px $yield;
   }
 
   @include still {
