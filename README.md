@@ -380,3 +380,7 @@ To pull production down to your laptop:
 ## Provenance
 
 Routeloop reuses the client-side map engine from the original [Moto-Rooter](https://github.com/feralcreative/moto-rooter) static viewer. The backend was rebuilt PHP/MySQL → TypeScript + Hono + PostgreSQL, then the product pivoted from file upload to the in-app ride builder. The rendering behavior, mileage math, and waypoint taxonomy were ported forward; the upload path survives as import.
+
+## License
+
+Routeloop is source-available under the [Functional Source License 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). You may read, run, and modify it for any purpose other than a competing commercial product or service, and each version becomes available under the Apache License 2.0 two years after it is released. Copyright 2026 Ziad Ezzat d/b/a Feral Creative.
