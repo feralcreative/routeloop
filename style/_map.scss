@@ -2276,6 +2276,8 @@ body.is-arming #map div {
 
 .map-report {
   @include controls.map-sign;
+  // The work-zone orange, a black-legend field in every palette.
+  color: $detour;
 
   &[aria-pressed="true"] svg {
     transform: scale(1.14);
