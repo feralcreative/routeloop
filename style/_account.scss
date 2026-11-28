@@ -1469,3 +1469,87 @@
   color: $stop-d10;
   font-size: 0.85em;
 }
+
+// --- Robots: the connector address and the stored-key state --------------------
+//
+// THE ADDRESS IS A FIELD WITH A BUTTON, because it is something to take away and
+// paste into another app. As a bare `<code>` line it read as a fact about this one.
+.connect-steps {
+  max-width: 85ch;
+  margin: 0.75rem 0 1.25rem;
+  padding-left: 1.4rem;
+
+  li + li {
+    margin-top: 0.6rem;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+}
+
+.copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  input {
+    @include controls.text-control;
+
+    // Wide enough for the whole address at once: a clipped address is one a
+    // rider cannot check before pasting it.
+    flex: 1 1 22rem;
+    min-width: 0;
+    max-width: 30rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9rem;
+  }
+}
+
+// STORED OR NOT, SAID BY THE CARD ITSELF. A stored key gets a solid green edge and
+// a filled disc; no key gets a dashed gray edge and a hollow one. The words carry
+// it and the color repeats it, never the other way round.
+.key-card {
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px dashed $neutral-70;
+  border-left-width: 4px;
+  border-radius: 10px;
+
+  > h3 {
+    margin-top: 0;
+  }
+
+  &[data-stored="yes"] {
+    border-style: solid;
+    border-color: $go;
+  }
+}
+
+.key-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0 0 0.9rem;
+  color: $neutral-43;
+
+  &::before {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 0.7em;
+    height: 0.7em;
+    border: 2px solid $neutral-57;
+    border-radius: 50%;
+  }
+
+  .key-card[data-stored="yes"] & {
+    color: $text;
+
+    &::before {
+      border-color: $go;
+      background: $go;
+    }
+  }
+}

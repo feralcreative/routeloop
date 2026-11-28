@@ -1437,12 +1437,32 @@ export async function accountPage(
         <section class="setting-topic" id="apps">
           <h2>Plan from Claude or ChatGPT</h2>
           <p>
-            Add Routeloop as a connector in Claude or ChatGPT with this address, then sign in when it asks. It can read
-            your rides and edit the ones you can edit, and costs Routeloop&nbsp;nothing.
+            Routeloop can be a connector in Claude or ChatGPT. It can read your rides and edit the ones you can edit,
+            and costs Routeloop&nbsp;nothing.
           </p>
-          <p>
-            <code>{`${APP_ORIGIN}/mcp`}</code>
-          </p>
+          {/* THE ADDRESS IS SOMETHING TO COPY, SO IT IS DRAWN AS ONE. It was a bare
+              <code> line, which reads as a fact about the app rather than as the
+              thing to paste into the other one. With script off it is a read-only
+              field to select by hand; copy.js un-hides the button and selects the
+              whole address on a click. */}
+          <ol class="connect-steps">
+            <li>
+              <label for="f-mcp-url">Copy this address:</label>
+              <span class="copy-row">
+                <input id="f-mcp-url" type="text" readonly value={`${APP_ORIGIN}/mcp`} spellcheck={false} />
+                <button type="button" class="btn btn-sm" data-copy="f-mcp-url" hidden>
+                  Copy
+                </button>
+                {/* Mounted and empty, never `hidden`: a live region revealed with
+                    its text already in it is not reliably announced. */}
+                <span class="form-ok" role="status" data-copied-for="f-mcp-url"></span>
+              </span>
+            </li>
+            <li>
+              In Claude or ChatGPT, open the connector settings, add a custom connector, and paste the address&nbsp;in.
+            </li>
+            <li>Sign in to Routeloop when it&nbsp;asks.</li>
+          </ol>
           {apps.length ? (
             <ul class="cards">
               {apps.map((a) => (
@@ -1531,13 +1551,29 @@ export async function accountPage(
                 const own = ownKeys.find((k) => k.provider === provider)
                 const prefix = provider === 'anthropic' ? 'sk-ant-' : 'sk-'
                 return (
-                  <section class="setting" id={`ai-${provider}`}>
+                  <section class="setting key-card" id={`ai-${provider}`} data-stored={own ? 'yes' : 'no'}>
                     <h3>Your {name} key</h3>
+                    {/* STORED OR NOT IS SAID ONCE, IN WORDS, ABOVE THE FORM. The only
+                        signs used to be the field's label and a placeholder, and a
+                        placeholder in a password box reads as a value. */}
+                    <p class="key-state">
+                      {/* One span, because the line is a flex row and a comma must not
+                          become its own item with a gap in front of it. */}
+                      <span>
+                        {own ? (
+                          <>
+                            <b>Key stored</b>, ending {own.last4}
+                          </>
+                        ) : (
+                          <b>No key stored</b>
+                        )}
+                      </span>
+                    </p>
                     <form method="post" action="/settings/ai" class="setting-form">
                       <input type="hidden" name="provider" value={provider} />
                       <p class="field">
                         <label for={`f-ai-key-${provider}`}>
-                          {own ? 'Replace your key (leave empty to keep it)' : 'API key'}
+                          {own ? 'Replace it (leave empty to keep the stored key)' : 'Paste your API key'}
                         </label>
                         <input
                           id={`f-ai-key-${provider}`}
@@ -1545,7 +1581,7 @@ export async function accountPage(
                           type="password"
                           autocomplete="off"
                           spellcheck={false}
-                          placeholder={own ? `${prefix}…${own.last4}` : `${prefix}…`}
+                          placeholder={own ? 'Paste a new key to replace it' : `${prefix}…`}
                         />
                       </p>
                       <p class="field">
@@ -1612,7 +1648,8 @@ export async function accountPage(
     scripts: `<script src="${asset('/js/tabs.js')}" defer></script>
   <script src="${asset('/js/autosave.js')}" defer></script>
   <script src="${asset('/js/jargon.js')}" defer></script>
-  <script src="${asset('/js/notif-columns.js')}" defer></script>\n  ${opts.scripts ?? ''}\n  ${tourAssets(user).scripts}`,
+  <script src="${asset('/js/notif-columns.js')}" defer></script>
+  <script src="${asset('/js/copy.js')}" defer></script>\n  ${opts.scripts ?? ''}\n  ${tourAssets(user).scripts}`,
     // The tour's paddock beat lands on the Paddock tab, so the page carries
     // the tour's assets while one is running.
     head: tourAssets(user).head,
