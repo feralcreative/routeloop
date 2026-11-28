@@ -4027,35 +4027,41 @@ html.map-page:has(.map-timeline:not([hidden]) .time-profile:not([hidden])) {
   padding: 0 0.8rem;
 }
 
-// In the map's control column, matching .map-report and .map-locate.
+// In the map's control column, sized like .map-report: the roadbot in a circle.
+// A guide-sign disc, $interstate under a white keyline, with the head knocked out
+// in the legend's white and its visor and grill showing the field through.
 .map-ask {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  margin: 0 22px 8px 0;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: $white;
-  color: $interstate-text;
-  box-shadow: rgba(0, 0, 0, 0.3) 0 1px 4px -1px;
-  cursor: pointer;
+  @include controls.map-sign;
+  width: 48px;
+  height: 48px;
+  margin-right: 12px;
+  padding: 7px 7px 9px;
+  border-radius: 50%;
+  background: $interstate;
+  color: $ink-light;
+  --bot-face: #{$interstate};
+  box-shadow:
+    inset 0 0 0 2px $ink-light,
+    0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: box-shadow 0.12s;
 
   svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  &.is-open {
-    outline: 2px solid $interstate;
-    outline-offset: 1px;
+    filter: none;
   }
 
   &:focus-visible {
-    outline: 2px solid $brand;
-    outline-offset: 2px;
+    border-radius: 50%;
+  }
+
+  &.is-open {
+    box-shadow:
+      inset 0 0 0 2px $ink-light,
+      0 0 0 3px $ink-light,
+      0 0 8px 4px $interstate;
+  }
+
+  @include still {
+    transition: none;
   }
 }
 

@@ -31,3 +31,58 @@
     border-color: $brand;
   }
 }
+
+// The app's own buttons in the map's control column: road reports and the
+// assistant. They are not Google's controls and must not read as them, so there is
+// no white tile: the artwork is the button, at a thumb's size, with a shadow to
+// lift it off the tiles. 14px of right margin (12px under the assistant's 48px disc) puts a 44px box on the same axis as
+// the 28px locate button and the zoom pair below it.
+@mixin map-sign {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0 14px 10px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+    transition:
+      transform 0.12s,
+      filter 0.12s;
+  }
+
+  @media (hover: hover) {
+    &:hover svg {
+      transform: scale(1.08);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $brand;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  // _motion.scss's still(), restated: this partial is mixin-only and that mixin
+  // builds its selector from the caller's, which a nested @include here cannot.
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="always"]) & svg {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  :root[data-motion="never"] & svg {
+    transition: none;
+    transform: none;
+  }
+}
