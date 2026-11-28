@@ -217,7 +217,7 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        text.textContent = err.error || "The assistant could not answer just now.";
+        text.textContent = err.error || "RoadBot could not answer just now.";
         return;
       }
       for await (const [event, data] of frames(res)) {
@@ -238,7 +238,7 @@
         }
       }
     } catch {
-      text.textContent = answer || "The connection dropped before the assistant finished.";
+      text.textContent = answer || "The connection dropped before RoadBot finished.";
     } finally {
       reply.classList.remove("is-working");
       history.push({ role: "rider", text: message });
@@ -272,8 +272,8 @@
   const launcher = document.createElement("button");
   launcher.type = "button";
   launcher.className = "map-ask";
-  launcher.title = "Ask the assistant";
-  launcher.setAttribute("aria-label", "Ask the assistant");
+  launcher.title = "Ask RoadBot";
+  launcher.setAttribute("aria-label", "Ask RoadBot");
   launcher.setAttribute("aria-controls", "ask-window");
   launcher.setAttribute("aria-expanded", "false");
   // The roadbot (_assets/roadbot.svg), inlined so it takes currentColor: the legend

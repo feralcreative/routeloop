@@ -142,12 +142,12 @@ export function freeTierAllows(s: FreeTierState): FreeTierAnswer {
 }
 
 export const REFUSALS: Record<'off' | 'rider-cap' | 'global-cap' | 'google-cap', string> = {
-  off: 'The assistant runs on your own Anthropic or OpenAI key. Add one under Robots in your account settings, or connect Claude or ChatGPT to Routeloop from the same page.',
+  off: 'RoadBot runs on your own Anthropic or OpenAI key. Add one under Robots in your account settings, or connect Claude or ChatGPT to Routeloop from the same page.',
   'rider-cap':
-    'You have used this month’s free assistant allowance. It resets on the 1st, or you can add your own Anthropic or OpenAI key under Robots in your account settings.',
+    'You have used this month’s free RoadBot allowance. It resets on the 1st, or you can add your own Anthropic or OpenAI key under Robots in your account settings.',
   'global-cap':
-    'The free assistant has used its budget for this month. It resets on the 1st, or you can add your own Anthropic or OpenAI key under Robots in your account settings.',
-  'google-cap': 'The assistant has made as many map searches as it can for you today. It resets at midnight UTC.',
+    'Free RoadBot has used its budget for this month. It resets on the 1st, or you can add your own Anthropic or OpenAI key under Robots in your account settings.',
+  'google-cap': 'RoadBot has made as many map searches as it can for you today. It resets at midnight UTC.',
 }
 
 export const monthOf = (d: Date) => d.toISOString().slice(0, 7)
