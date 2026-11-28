@@ -1,6 +1,7 @@
 @use "sass:color";
 @use "tokens" as *;
 @use "motion" as *;
+@use "controls";
 
 // Google Maps overrides (imported rides still render on Google until Phase 4).
 .gm-ui-hover-effect {
@@ -309,7 +310,9 @@ html.map-page {
   --drawer-pad: 16px;
   --panel-top-clearance: 120px;
   --timeline-height: 4em;
-  --map-control-gutter: 3.4em;
+  // 4em since the app's own 44–48px signs joined the column: they reach 60px in
+  // from the edge, and on a phone 3.4em plus the inset stopped short of that.
+  --map-control-gutter: 4em;
   --map-credit-height: 2em;
 }
 
@@ -2272,38 +2275,11 @@ body.is-arming #map div {
 }
 
 .map-report {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  margin: 0 22px 8px 0;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: $white;
-  box-shadow: rgba(0, 0, 0, 0.3) 0 1px 4px -1px;
-  cursor: pointer;
+  @include controls.map-sign;
 
-  .rr-diamond {
-    width: 14px;
-    height: 14px;
-    border-width: 1px;
-    box-shadow: none;
-
-    b {
-      font-size: 9px;
-    }
-  }
-
-  &[aria-pressed="true"] {
-    outline: 2px solid $warning;
-    outline-offset: 1px;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $brand;
-    outline-offset: 2px;
+  &[aria-pressed="true"] svg {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 2px $black) drop-shadow(0 0 7px $stop);
   }
 }
 
