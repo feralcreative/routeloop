@@ -1476,9 +1476,9 @@ export async function accountPage(
         */}
         {aiOffered ? (
           <section class="setting-topic" id="ai">
-            <h2>Planning assistant</h2>
+            <h2>RoadBot</h2>
             <p>
-              The assistant in the builder plans with you: it reads the ride, searches for places, and changes routes as
+              RoadBot, the planning assistant in the builder, plans with you: it reads the ride, searches for places, and changes routes as
               one step you can undo. It runs on your own Anthropic or OpenAI key, charged to your account with that company;
               Routeloop adds nothing and keeps no copy of the&nbsp;conversation.
             </p>
@@ -1494,7 +1494,7 @@ export async function accountPage(
               </p>
             ) : (
               <p>
-                Add your own Anthropic or OpenAI key below to use the assistant, or connect Claude or ChatGPT under Plan from
+                Add your own Anthropic or OpenAI key below to use RoadBot, or connect Claude or ChatGPT under Plan from
                 Claude or&nbsp;ChatGPT.
               </p>
             )}
@@ -1510,7 +1510,7 @@ export async function accountPage(
                         id={k.provider}
                         checked={k.provider === answering}
                         label={PROVIDER_NAMES[k.provider]}
-                        tip={`Your ${PROVIDER_NAMES[k.provider]} key answers unless you switch in the assistant window.`}
+                        tip={`Your ${PROVIDER_NAMES[k.provider]} key answers unless you switch in the RoadBot window.`}
                       />
                     ))}
                   </fieldset>
