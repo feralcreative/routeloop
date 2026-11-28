@@ -1009,16 +1009,16 @@ ${ridersAdd}          <div id="riders-body"></div>
   const askWindow = agentOffered
     ? `  <section class="ask-window" id="ask-window" aria-labelledby="ask-title" hidden>
     <header class="ask-head">
-      <h2 class="ask-title" id="ask-title">RoadBot</h2>
+      <h2 class="ask-title" id="ask-title">Roadbot</h2>
       <div class="ask-switch" id="ask-switch" role="group" aria-label="Which of your keys answers" hidden></div>
-      <button type="button" class="ask-min" id="ask-min" aria-label="Minimize RoadBot" title="Minimize"></button>
+      <button type="button" class="ask-min" id="ask-min" aria-label="Minimize Roadbot" title="Minimize"></button>
     </header>
     <div class="ask-body" id="ask-body">
       <p class="ask-status" id="ask-status" aria-live="polite"></p>
       <ol class="ask-log" id="ask-log" aria-live="polite"></ol>
     </div>
     <form class="ask-form" id="ask-form">
-      <label class="visually-hidden" for="ask-input">Ask RoadBot</label>
+      <label class="visually-hidden" for="ask-input">Ask Roadbot</label>
       <textarea id="ask-input" rows="2" maxlength="4000" autocomplete="off"
                 placeholder="Find gas every 120 miles on day two"></textarea>
       <button type="submit" class="btn" id="ask-send">Ask</button>
@@ -1148,7 +1148,7 @@ ${
           <dl class="builder-brief-list">
 ${brief.map((b) => `            <dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd>`).join('\n')}
           </dl>
-          <p class="field-hint">Kept by RoadBot: tell it what has changed.</p>
+          <p class="field-hint">Kept by Roadbot: tell it what has changed.</p>
         </details>
 `
     : '') +

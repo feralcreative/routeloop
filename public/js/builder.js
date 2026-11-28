@@ -9974,7 +9974,7 @@
   function agentApply(ride, sent) {
     if (!CAN_EDIT || !ride || !Array.isArray(ride.routes) || ride.routes.length === 0) return false;
     if (!sent || sent.seq !== editSeq || sent.remote !== remoteSeq) return false;
-    beginEdit("assistant");
+    beginEdit("Roadbot’s changes");
     const activeUid = state.routes[state.active] && state.routes[state.active].uid;
     state.routes = ride.routes.map(routeFromPayload);
     state.routes.forEach(fillMissingLegs);

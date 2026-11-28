@@ -626,7 +626,7 @@ export function readmeText(archive: AccountArchive): string {
     '               have held, how you asked to be notified, your saved places,',
     '               your friends and follows, the rides you own and the rides you',
     '               were on, every comment, suggestion and vote you made, the',
-    '               reports you filed, your survey answers, what RoadBot spent,',
+    '               reports you filed, your survey answers, what Roadbot spent,',
     '               and the trip brief on each ride you own.',
     '',
     'rides/         One directory per ride. Each holds the same ride in five',
