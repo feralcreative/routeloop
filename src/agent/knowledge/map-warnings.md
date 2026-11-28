@@ -75,8 +75,8 @@ No band appears on a route with no departure, on a route that finishes first, or
 Any rider can report a road from the map's report button ("Report a road condition"): press it, then press right on a drawn route. A press more than 24 pixels from a route line at the current zoom is refused with "Zoom in and press right on the road". Three kinds:
 
 - **Closed**: red diamond with ×. Lasts 60 days, or never expires if seasonal.
-- **Rough or unpaved**: amber diamond with !. Lasts 180 days.
-- **Hazard**: amber diamond with !. Lasts 21 days.
+- **Rough or unpaved**: orange diamond with !. Lasts 180 days.
+- **Hazard**: orange diamond with !. Lasts 21 days.
 
 Reports come from any rider, not only this ride's. A report counts on every route of the ride within 75 m of it, including losing alternates, and appears in the panel's "Road reports" list. Its popup gives the kind, the note (up to 400 characters), "Reported N days ago, counts until DATE", and never who reported it. A route saved only during a site update may not pick up reports until its next save.
 
