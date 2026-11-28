@@ -264,20 +264,20 @@ function describe(err: unknown, source: Source, provider: Provider): string {
   ) {
     return source === 'byo'
       ? `${name} rejected your key. Check it under Robots in your account settings.`
-      : 'The assistant is misconfigured right now.'
+      : 'Roadbot is misconfigured right now.'
   }
   if (err instanceof Anthropic.RateLimitError || err instanceof OpenAI.RateLimitError) {
     return source === 'byo'
       ? `Your ${name} account is rate limited or out of credit.`
-      : 'The assistant is busy. Try again in a minute.'
+      : 'Roadbot is busy. Try again in a minute.'
   }
   // A model the key cannot use (an OpenAI project without access to it) is a 404.
   if (err instanceof OpenAI.NotFoundError && source === 'byo')
     return `Your ${name} key cannot use that model. Pick another under Robots in your account settings.`
   if (err instanceof Anthropic.APIError || err instanceof OpenAI.APIError) {
     console.error('[agent] API error', provider, err.status, err.message)
-    return 'The assistant could not answer just now.'
+    return 'Roadbot could not answer just now.'
   }
   console.error('[agent] turn failed:', err instanceof Error ? err.stack : err)
-  return 'The assistant could not answer just now.'
+  return 'Roadbot could not answer just now.'
 }

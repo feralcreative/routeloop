@@ -217,7 +217,7 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        text.textContent = err.error || "The assistant could not answer just now.";
+        text.textContent = err.error || "Roadbot could not answer just now.";
         return;
       }
       for await (const [event, data] of frames(res)) {
@@ -238,7 +238,7 @@
         }
       }
     } catch {
-      text.textContent = answer || "The connection dropped before the assistant finished.";
+      text.textContent = answer || "The connection dropped before Roadbot finished.";
     } finally {
       reply.classList.remove("is-working");
       history.push({ role: "rider", text: message });
@@ -272,14 +272,14 @@
   const launcher = document.createElement("button");
   launcher.type = "button";
   launcher.className = "map-ask";
-  launcher.title = "Ask the assistant";
-  launcher.setAttribute("aria-label", "Ask the assistant");
+  launcher.title = "Ask Roadbot";
+  launcher.setAttribute("aria-label", "Ask Roadbot");
   launcher.setAttribute("aria-controls", "ask-window");
   launcher.setAttribute("aria-expanded", "false");
-  // icon-comment.svg's bubble alone; that file is a disc with the bubble knocked
-  // out in white, which as a mask or an <img> cannot take currentColor.
+  // The roadbot (_assets/roadbot.svg), inlined so it takes currentColor: the legend
+  // on the launcher's yellow disc.
   launcher.innerHTML =
-    '<svg viewBox="110 130 280 272" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M346.165 140C364.823 140 380 155.218 380 173.924V309.615C380 328.323 364.822 343.539 346.166 343.539H217.985L182.729 387.724C180.566 390.449 177.327 392 173.859 392C167.6 392 162.501 386.887 162.501 380.611V343.539H152.834C134.176 343.539 119 328.321 119 309.615V173.924C119 155.217 134.178 140 152.834 140H346.165ZM178 218C164.745 218 154 228.745 154 242C154 255.255 164.745 266 178 266C191.255 266 202 255.255 202 242C202 228.745 191.255 218 178 218ZM250 218C236.745 218 226 228.745 226 242C226 255.255 236.745 266 250 266C263.255 266 274 255.255 274 242C274 228.745 263.255 218 250 218ZM322 218C308.745 218 298 228.745 298 242C298 255.255 308.745 266 322 266C335.255 266 346 255.255 346 242C346 228.745 335.255 218 322 218Z"/></svg>';
+    '<svg viewBox="0 0 1000 1000" fill="none" aria-hidden="true"><path d="M906.213 393.068V160.163C936.742 147.853 958.333 118.007 958.333 82.9832C958.333 36.871 921.013 -0.400146 874.95 -0.400146C828.935 -0.400146 791.567 36.871 791.567 82.9344C791.567 117.958 813.158 147.755 843.688 160.114V315.301C754.052 223.223 633.153 166.317 499.8 166.317C366.447 166.317 245.598 223.224 155.913 315.351V160.164C186.442 147.806 207.985 118.008 207.985 82.9844C207.985 36.8722 170.714 -0.398894 124.65 -0.398894C78.6354 -0.398894 41.3155 36.8723 41.3155 82.9357C41.3155 117.96 62.9067 147.757 93.3876 160.115V393.071C34.5753 481.925 -0.399902 590.562 -0.399902 708.184C-0.399902 869.436 223.565 1000 499.8 1000C776.136 1000 1000 869.436 1000 708.184C1000 590.51 964.976 481.916 906.213 393.068ZM499.8 791.565C327.081 791.565 187.175 754.245 187.175 708.231C187.175 610.535 211.012 522.119 249.7 458.131C416.617 515.771 595.538 511.618 749.9 458.131C788.588 522.121 812.425 610.542 812.425 708.231C812.425 754.245 672.432 791.565 499.8 791.565Z" fill="currentColor"/><path d="M708.233 656.111C708.233 684.931 684.933 708.183 656.113 708.183C627.292 708.183 603.992 684.931 603.992 656.111C603.992 627.291 627.292 603.99 656.113 603.99C684.933 603.99 708.233 627.291 708.233 656.111Z" fill="currentColor"/><path d="M395.558 656.111C395.558 684.931 372.258 708.183 343.486 708.183C314.666 708.183 291.414 684.931 291.414 656.111C291.414 627.291 314.715 603.99 343.486 603.99C372.306 603.99 395.558 627.291 395.558 656.111Z" fill="currentColor"/></svg>';
 
   function remember(open) {
     try {

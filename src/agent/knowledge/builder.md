@@ -95,7 +95,7 @@ The slider under the map scrubs a moment. A dot shows where the group would be, 
 ## Saving, undo, and conflicts
 
 - There is no Save button. The ride saves itself 3 seconds after the last edit, and at least every 20 seconds while edits continue; a failed save retries after 15 seconds. The readout says "Not saved yet", "Unsaved changes", "Saving…", "Saved", or "Not saved".
-- **Undo and redo** keep 100 steps. An Apply of your proposal is one step labeled "assistant".
+- **Undo and redo** keep 100 steps. An Apply of your proposal is one step labeled "Roadbot’s changes".
 - **Recovery copy.** The browser keeps an unsaved copy; on reopening, a bar offers "Unsaved changes from N minutes ago". Restoring re-routes every leg, which can return slightly different roads.
 - **Two riders at once.** Each route merges separately, so riders editing different routes never collide. A route someone else is editing is marked, not locked. If a save reports "Someone else edited this ride—reload to see their changes", autosave stops until the rider reloads.
 - **Permissions.** Edit saves directly. Suggest (what an invitation grants) edits locally and sends a suggestion the owner accepts. View and Comment cannot edit.

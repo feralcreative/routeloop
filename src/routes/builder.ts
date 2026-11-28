@@ -867,19 +867,20 @@ function builderHtml(
   // destructive control wants distance from the rows a pointer lives in.
   //
   // The strip is buttons with role="tab", not links and not a <details> each. Links
-  // would need a URL per tab and the builder has one page with unsaved state in it;
-  // three disclosures would let a rider open all three. Roving tabindex, arrow keys
-  // and aria-selected are wired by initTabs().
+  // would navigate, and the builder has one page with unsaved state in it; three
+  // disclosures would let a rider open all three. Roving tabindex, arrow keys and
+  // aria-selected are wired by initTabs(). A tab is still addressable: tabs.js writes
+  // `?tab=` as it switches, and init() opens the tab the address names.
   // The words for this page (#321): the ride's own pair over the rider's default.
   const words = wordsOf({ user, ride: vehicle })
   const agentOffered = standing.canEdit && ((FREE_TIER_ON && ANTHROPIC_API_KEY !== '') || BYO_ENABLED)
 
-  const tabs = `        <div class="panel-tabs" role="tablist" aria-label="Builder sections">
-          <button type="button" class="panel-tab is-active" role="tab" id="tab-routes"
+  const tabs = `        <div class="panel-tabs" role="tablist" aria-label="Builder sections" data-tab-param="tab">
+          <button type="button" class="panel-tab is-active" role="tab" id="tab-routes" data-tab="routes"
                   aria-controls="panel-routes" aria-selected="true">${Wds(words, 'route')}</button>
-          <button type="button" class="panel-tab" role="tab" id="tab-groups"
+          <button type="button" class="panel-tab" role="tab" id="tab-groups" data-tab="groups"
                   aria-controls="panel-groups" aria-selected="false" tabindex="-1">Groups <span class="tab-count" id="sg-count"></span></button>
-          <button type="button" class="panel-tab" role="tab" id="tab-riders"
+          <button type="button" class="panel-tab" role="tab" id="tab-riders" data-tab="riders"
                   aria-controls="panel-riders" aria-selected="false" tabindex="-1">${Wds(words, 'person')} <span class="tab-count" id="riders-count"></span></button>
         </div>`
 
@@ -1008,16 +1009,16 @@ ${ridersAdd}          <div id="riders-body"></div>
   const askWindow = agentOffered
     ? `  <section class="ask-window" id="ask-window" aria-labelledby="ask-title" hidden>
     <header class="ask-head">
-      <h2 class="ask-title" id="ask-title">Assistant</h2>
+      <h2 class="ask-title" id="ask-title">Roadbot</h2>
       <div class="ask-switch" id="ask-switch" role="group" aria-label="Which of your keys answers" hidden></div>
-      <button type="button" class="ask-min" id="ask-min" aria-label="Minimize the assistant" title="Minimize"></button>
+      <button type="button" class="ask-min" id="ask-min" aria-label="Minimize Roadbot" title="Minimize"></button>
     </header>
     <div class="ask-body" id="ask-body">
       <p class="ask-status" id="ask-status" aria-live="polite"></p>
       <ol class="ask-log" id="ask-log" aria-live="polite"></ol>
     </div>
     <form class="ask-form" id="ask-form">
-      <label class="visually-hidden" for="ask-input">Ask the assistant</label>
+      <label class="visually-hidden" for="ask-input">Ask Roadbot</label>
       <textarea id="ask-input" rows="2" maxlength="4000" autocomplete="off"
                 placeholder="Find gas every 120 miles on day two"></textarea>
       <button type="submit" class="btn" id="ask-send">Ask</button>
@@ -1147,7 +1148,7 @@ ${
           <dl class="builder-brief-list">
 ${brief.map((b) => `            <dt>${esc(b.label)}</dt><dd>${esc(b.value)}</dd>`).join('\n')}
           </dl>
-          <p class="field-hint">Kept by the planning assistant: tell it what has changed.</p>
+          <p class="field-hint">Kept by Roadbot: tell it what has changed.</p>
         </details>
 `
     : '') +

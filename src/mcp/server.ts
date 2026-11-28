@@ -40,7 +40,9 @@ import { canSeeDetails } from '../maps/point-details'
 import { claimTurn } from '../agent/inflight'
 import { parseTerms } from '../places/ranking'
 import { builderRide, createRide, loadRidePayload, saveRide } from '../routes/builder'
-import { userForAccessToken } from '../oauth/service'
+import { grantForAccessToken } from '../oauth/service'
+import { scopeOf, type Scope } from '../oauth/policy'
+import { MCP_RESOURCE } from '../routes/oauth'
 import { Budget } from '../agent/budget'
 import { presetOf } from '../agent/summary'
 import { fuelContextFor } from '../agent/fuel-context'
@@ -258,8 +260,12 @@ How to work here:
 
 ${CORE}`
 
-function buildServer(user: UserRow, prefs: Prefs): McpServer {
+function buildServer(user: UserRow, prefs: Prefs, scopes: readonly Scope[]): McpServer {
   const server = new McpServer({ name: 'routeloop', version: '1.0.0' }, { instructions: INSTRUCTIONS })
+  // A TOOL OUTSIDE THE TOKEN'S SCOPES IS NOT REGISTERED (#435), so it is neither
+  // listed nor callable: the server is built per request, for this token. The
+  // scope a tool needs comes from its capability, like its annotations.
+  const may = (cap: Capability) => scopes.includes(scopeOf(cap))
 
   // THE GUIDE AS RESOURCES TOO, for clients that let a rider attach one. The guide
   // tool is the door every client has; these are the same text.
@@ -327,7 +333,7 @@ function buildServer(user: UserRow, prefs: Prefs): McpServer {
     }),
   )
 
-  server.registerTool(
+  if (may(LOCAL_CAPS.list_rides)) server.registerTool(
     'list_rides',
     {
       description: 'List the rides you own or are on, newest first, with the id every other tool takes.',
@@ -366,7 +372,7 @@ function buildServer(user: UserRow, prefs: Prefs): McpServer {
     },
   )
 
-  server.registerTool(
+  if (may(LOCAL_CAPS.create_ride)) server.registerTool(
     'create_ride',
     {
       description:
@@ -392,6 +398,7 @@ function buildServer(user: UserRow, prefs: Prefs): McpServer {
   )
 
   for (const t of TOOLS) {
+    if (!may(t.cap)) continue
     if (RIDELESS.has(t.name)) {
       // No ride to load and nothing to save, so no ride_id and no lock.
       server.registerTool(
@@ -420,7 +427,7 @@ function buildServer(user: UserRow, prefs: Prefs): McpServer {
 
   // THE PROPOSAL'S THREE DOORS. Edits above only ever add to it.
   const rideId = { ride_id: z.number().int().positive() }
-  server.registerTool(
+  if (may(LOCAL_CAPS.review_changes)) server.registerTool(
     'review_changes',
     {
       description: 'List the changes you have proposed to a ride and not applied yet.',
@@ -435,7 +442,7 @@ function buildServer(user: UserRow, prefs: Prefs): McpServer {
         return text(proposal.changes.map((c, i) => `${i + 1}. ${c}`).join('\n'))
       }),
   )
-  server.registerTool(
+  if (may(LOCAL_CAPS.discard_changes)) server.registerTool(
     'discard_changes',
     {
       description: 'Drop every change you have proposed to a ride. The ride itself is untouched.',
@@ -448,7 +455,7 @@ function buildServer(user: UserRow, prefs: Prefs): McpServer {
         return text('Discarded. The ride is as it was saved.')
       }),
   )
-  server.registerTool(
+  if (may(LOCAL_CAPS.apply_changes)) server.registerTool(
     'apply_changes',
     {
       description:
@@ -464,15 +471,16 @@ function buildServer(user: UserRow, prefs: Prefs): McpServer {
 mcpRoutes.all('/mcp', async (c) => {
   const auth = c.req.header('authorization') ?? ''
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
-  const user = token ? await userForAccessToken(token) : null
-  if (!user) {
+  const grant = token ? await grantForAccessToken(token, MCP_RESOURCE) : null
+  if (!grant) {
     // The header an MCP client reads to find the authorization server.
     c.header('WWW-Authenticate', `Bearer resource_metadata="${RESOURCE_METADATA}"`)
     return c.json({ error: 'unauthorized' }, 401)
   }
+  const { user, scopes } = grant
   if (!allow('mcp', String(user.id), { max: 120, windowMs: 60_000 })) return c.json({ error: 'slow down' }, 429)
 
-  const server = buildServer(user, await prefsOf(user.id))
+  const server = buildServer(user, await prefsOf(user.id), scopes)
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

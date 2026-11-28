@@ -517,7 +517,7 @@ rosterRoutes.get('/m/:slug/riders', requireActive, async (c) => {
               </>
             )}
             Add {wds(w, 'person')} and send the invitations from the{' '}
-            <a href={`/builder/${ride.id}#riders`}>Riders tab in the builder</a>.
+            <a href={`/builder/${ride.id}?tab=riders`}>Riders tab in the builder</a>.
           </p>
         </section>
       )}

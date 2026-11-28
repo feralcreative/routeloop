@@ -1,6 +1,7 @@
 @use "sass:color";
 @use "tokens" as *;
 @use "motion" as *;
+@use "controls";
 
 // Google Maps overrides (imported rides still render on Google until Phase 4).
 .gm-ui-hover-effect {
@@ -309,7 +310,9 @@ html.map-page {
   --drawer-pad: 16px;
   --panel-top-clearance: 120px;
   --timeline-height: 4em;
-  --map-control-gutter: 3.4em;
+  // 4em since the app's own 44–48px signs joined the column: they reach 60px in
+  // from the edge, and on a phone 3.4em plus the inset stopped short of that.
+  --map-control-gutter: 4em;
   --map-credit-height: 2em;
 }
 
@@ -2231,9 +2234,8 @@ body.is-arming #map div {
   opacity: 1;
 }
 
-// Road reports (#48, #53). A warning diamond, amber for advice and red for a
-// closure, the sign vocabulary the fuel overlay already speaks: amber is advice,
-// red is a verdict. A closure dated outside its season goes quiet rather than away.
+// Road reports (#48, #53). A work-zone diamond, $detour orange for advice and red
+// for a closure, matching the report button: orange is advice, red is a verdict. A closure dated outside its season goes quiet rather than away.
 .rr-diamond {
   display: grid;
   place-items: center;
@@ -2243,7 +2245,7 @@ body.is-arming #map div {
   transform: rotate(45deg);
   border: 2px solid $ink-light;
   border-radius: 3px;
-  background: $warning;
+  background: $detour;
   color: $ink-dark;
   box-shadow: rgba(0, 0, 0, 0.35) 0 1px 3px;
 
@@ -2272,38 +2274,13 @@ body.is-arming #map div {
 }
 
 .map-report {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  margin: 0 22px 8px 0;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: $white;
-  box-shadow: rgba(0, 0, 0, 0.3) 0 1px 4px -1px;
-  cursor: pointer;
+  @include controls.map-sign;
+  // The work-zone orange, a black-legend field in every palette.
+  color: $detour;
 
-  .rr-diamond {
-    width: 14px;
-    height: 14px;
-    border-width: 1px;
-    box-shadow: none;
-
-    b {
-      font-size: 9px;
-    }
-  }
-
-  &[aria-pressed="true"] {
-    outline: 2px solid $warning;
-    outline-offset: 1px;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $brand;
-    outline-offset: 2px;
+  &[aria-pressed="true"] svg {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 2px $black) drop-shadow(0 0 7px $stop);
   }
 }
 
@@ -2381,7 +2358,7 @@ body.is-arming #map div {
     height: 1.1rem;
     margin-top: 0.1rem;
     border-radius: 3px;
-    background: $warning;
+    background: $detour;
     color: $ink-dark;
     font-size: 0.7rem;
     font-weight: 700;

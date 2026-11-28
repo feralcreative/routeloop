@@ -6,7 +6,18 @@ import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm'
 import { db } from '../db/index'
 import { oauthClients, oauthCodes, oauthTokens, users, type UserRow } from '../db/schema'
 import { hashToken } from '../auth/session'
-import { ACCESS_TTL_MS, CODE_TTL_MS, REFRESH_TTL_MS, s256 } from './policy'
+import {
+  ACCESS_TTL_MS,
+  CODE_TTL_MS,
+  REFRESH_TTL_MS,
+  narrowScope,
+  resourceMatches,
+  s256,
+  scopeString,
+  storedScopes,
+  tokenGoodAt,
+  type Scope,
+} from './policy'
 
 const secret = () => randomBytes(32).toString('base64url')
 
@@ -21,11 +32,16 @@ export async function clientById(id: string) {
   return row ?? null
 }
 
+/** What a rider allowed and where it is good. `resource` is this server's own
+ *  spelling of it, never the client's, so every stored row agrees. */
+export type Grant = { scopes: Scope[]; resource: string }
+
 export async function issueCode(
   clientId: string,
   userId: number,
   redirectUri: string,
   codeChallenge: string,
+  grant: Grant,
 ): Promise<string> {
   const code = secret()
   await db.insert(oauthCodes).values({
@@ -34,12 +50,23 @@ export async function issueCode(
     userId,
     redirectUri,
     codeChallenge,
+    scope: scopeString(grant.scopes),
+    resource: grant.resource,
     expiresAt: new Date(Date.now() + CODE_TTL_MS),
   })
   return code
 }
 
-export type Tokens = { access_token: string; refresh_token: string; token_type: 'Bearer'; expires_in: number }
+export type Tokens = {
+  access_token: string
+  refresh_token: string
+  token_type: 'Bearer'
+  expires_in: number
+  scope: string
+}
+
+/** Why a grant was refused, as the OAuth error code the token endpoint returns. */
+export type Refusal = 'invalid_grant' | 'invalid_target' | 'invalid_scope'
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -47,7 +74,13 @@ const newFamily = () => randomBytes(16).toString('hex')
 
 /** A fresh pair in one family, written through the caller's transaction so the
  *  credential that paid for it and the pair it bought commit or fail together. */
-async function issueTokens(tx: Tx, clientId: string, userId: number, familyId: string): Promise<Tokens> {
+async function issueTokens(
+  tx: Tx,
+  clientId: string,
+  userId: number,
+  familyId: string,
+  grant: { scope: string; resource: string | null },
+): Promise<Tokens> {
   const access = secret()
   const refresh = secret()
   const now = Date.now()
@@ -58,6 +91,7 @@ async function issueTokens(tx: Tx, clientId: string, userId: number, familyId: s
       clientId,
       userId,
       familyId,
+      ...grant,
       expiresAt: new Date(now + ACCESS_TTL_MS),
     },
     {
@@ -66,10 +100,17 @@ async function issueTokens(tx: Tx, clientId: string, userId: number, familyId: s
       clientId,
       userId,
       familyId,
+      ...grant,
       expiresAt: new Date(now + REFRESH_TTL_MS),
     },
   ])
-  return { access_token: access, refresh_token: refresh, token_type: 'Bearer', expires_in: ACCESS_TTL_MS / 1000 }
+  return {
+    access_token: access,
+    refresh_token: refresh,
+    token_type: 'Bearer',
+    expires_in: ACCESS_TTL_MS / 1000,
+    scope: grant.scope,
+  }
 }
 
 /**
@@ -85,15 +126,25 @@ export async function redeemCode(opts: {
   clientId: string
   redirectUri: string
   verifier: string
-}): Promise<Tokens | null> {
+  /** The token request's own `resource`, when the client repeats it (RFC 8707). */
+  resource?: string
+}): Promise<Tokens | Refusal> {
   const codeHash = await hashToken(opts.code)
   return db.transaction(async (tx) => {
     const [row] = await tx.delete(oauthCodes).where(eq(oauthCodes.codeHash, codeHash)).returning()
-    if (!row) return null
-    if (row.expiresAt.getTime() < Date.now()) return null
-    if (row.clientId !== opts.clientId || row.redirectUri !== opts.redirectUri) return null
-    if (s256(opts.verifier) !== row.codeChallenge) return null
-    return issueTokens(tx, row.clientId, row.userId, newFamily())
+    if (!row) return 'invalid_grant'
+    if (row.expiresAt.getTime() < Date.now()) return 'invalid_grant'
+    if (row.clientId !== opts.clientId || row.redirectUri !== opts.redirectUri) return 'invalid_grant'
+    if (s256(opts.verifier) !== row.codeChallenge) return 'invalid_grant'
+    // A code is good for the resource it was asked for and no other. Spent either
+    // way, like a wrong verifier: the delete above has already happened. A code
+    // with no resource was minted by the release before #435, during a cutover.
+    if (opts.resource !== undefined && row.resource && !resourceMatches(opts.resource, row.resource))
+      return 'invalid_target'
+    return issueTokens(tx, row.clientId, row.userId, newFamily(), {
+      scope: scopeString(storedScopes(row.scope)),
+      resource: row.resource,
+    })
   })
 }
 
@@ -105,7 +156,11 @@ export async function redeemCode(opts: {
  * rider reconnects; deleting the old row instead would let whoever used it first
  * keep a working pair forever.
  */
-export async function refresh(token: string, clientId: string): Promise<Tokens | null> {
+export async function refresh(
+  token: string,
+  clientId: string,
+  ask: { scope?: string; resource?: string } = {},
+): Promise<Tokens | Refusal> {
   const tokenHash = await hashToken(token)
   return db.transaction(async (tx) => {
     const [row] = await tx
@@ -113,7 +168,7 @@ export async function refresh(token: string, clientId: string): Promise<Tokens |
       .from(oauthTokens)
       .where(and(eq(oauthTokens.tokenHash, tokenHash), eq(oauthTokens.kind, 'refresh')))
       .for('update')
-    if (!row) return null
+    if (!row) return 'invalid_grant'
     if (row.usedAt) {
       // A family minted before families existed has none to revoke, so its own
       // client's tokens for this rider go instead.
@@ -124,32 +179,48 @@ export async function refresh(token: string, clientId: string): Promise<Tokens |
             ? eq(oauthTokens.familyId, row.familyId)
             : and(eq(oauthTokens.userId, row.userId), eq(oauthTokens.clientId, row.clientId)),
         )
-      return null
+      return 'invalid_grant'
     }
-    if (row.clientId !== clientId || row.expiresAt.getTime() < Date.now()) return null
+    if (row.clientId !== clientId || row.expiresAt.getTime() < Date.now()) return 'invalid_grant'
+    // Checked BEFORE the token is spent: asking for too much is a mistake the
+    // client can correct with the same refresh token, not a replay.
+    if (ask.resource !== undefined && row.resource && !resourceMatches(ask.resource, row.resource))
+      return 'invalid_target'
+    const scopes = narrowScope(storedScopes(row.scope), ask.scope)
+    if (!scopes) return 'invalid_scope'
     const family = row.familyId ?? newFamily()
     await tx.update(oauthTokens).set({ usedAt: new Date(), familyId: family }).where(eq(oauthTokens.id, row.id))
-    return issueTokens(tx, row.clientId, row.userId, family)
+    // A token from before #435 has no resource and its successor keeps that; its
+    // scope is written out as the everything it always was.
+    return issueTokens(tx, row.clientId, row.userId, family, {
+      scope: scopeString(scopes),
+      resource: row.resource,
+    })
   })
 }
 
-/** The rider an access token acts as, or null. Only an ACTIVE account passes, the
- *  same gate requireActiveApi applies to a session. */
-export async function userForAccessToken(token: string): Promise<UserRow | null> {
+/** The rider an access token acts as and what it may do, or null. Only an ACTIVE
+ *  account passes, the same gate requireActiveApi applies to a session, and only a
+ *  token issued for `resource` (#435). */
+export async function grantForAccessToken(
+  token: string,
+  resource: string,
+): Promise<{ user: UserRow; scopes: Scope[] } | null> {
   const hash = await hashToken(token)
   const [row] = await db
-    .select({ user: users, id: oauthTokens.id })
+    .select({ user: users, id: oauthTokens.id, scope: oauthTokens.scope, resource: oauthTokens.resource })
     .from(oauthTokens)
     .innerJoin(users, eq(users.id, oauthTokens.userId))
     .where(and(eq(oauthTokens.tokenHash, hash), eq(oauthTokens.kind, 'access'), gt(oauthTokens.expiresAt, new Date())))
     .limit(1)
   if (!row || row.user.status !== 'active' || row.user.purgeAfter) return null
+  if (!tokenGoodAt(row.resource, resource)) return null
   void db
     .update(oauthTokens)
     .set({ lastUsedAt: new Date() })
     .where(eq(oauthTokens.id, row.id))
     .catch(() => {})
-  return row.user
+  return { user: row.user, scopes: storedScopes(row.scope) }
 }
 
 /** The apps a rider has connected, for the Preferences list. One row per client. */

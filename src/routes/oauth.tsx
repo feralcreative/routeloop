@@ -19,7 +19,18 @@ import { APP_ORIGIN } from '../config'
 import { requireSameOrigin, type AuthEnv } from '../auth/middleware'
 import { allow, clientIp } from '../auth/ratelimit'
 import { page } from '../views/layout'
-import { MAX_REDIRECT_URIS, redirectWith, validChallenge, validRedirectUri, validVerifier } from '../oauth/policy'
+import {
+  MAX_REDIRECT_URIS,
+  SCOPES,
+  parseScope,
+  redirectWith,
+  resourceMatches,
+  scopeString,
+  validChallenge,
+  validRedirectUri,
+  validVerifier,
+  type Scope,
+} from '../oauth/policy'
 import { clientById, issueCode, pruneExpired, redeemCode, refresh, registerClient, revokeApp } from '../oauth/service'
 import { currentUser, requireActive } from '../auth/middleware'
 
@@ -31,10 +42,16 @@ const open = cors({
   allowHeaders: ['Content-Type', 'Authorization', 'mcp-protocol-version'],
 })
 
+// THE ONE RESOURCE these tokens are issued for (RFC 8707, #435). The MCP server
+// refuses a token bound to anything else, and src/mcp/server.ts imports this so
+// the two cannot spell it differently.
+export const MCP_RESOURCE = `${APP_ORIGIN}/mcp`
+
 const resourceMetadata = () => ({
-  resource: `${APP_ORIGIN}/mcp`,
+  resource: MCP_RESOURCE,
   authorization_servers: [APP_ORIGIN],
   bearer_methods_supported: ['header'],
+  scopes_supported: SCOPES,
 })
 
 oauthRoutes.use('/.well-known/oauth-*', open)
@@ -57,6 +74,7 @@ oauthRoutes.get('/.well-known/oauth-authorization-server', (c) =>
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
+    scopes_supported: SCOPES,
   }),
 )
 
@@ -88,7 +106,13 @@ oauthRoutes.post('/oauth/register', async (c) => {
   )
 })
 
-type AuthRequest = { clientId: string; redirectUri: string; challenge: string; state: string | undefined }
+type AuthRequest = {
+  clientId: string
+  redirectUri: string
+  challenge: string
+  state: string | undefined
+  scopes: Scope[]
+}
 
 /** Validates an authorization request. An unknown client or a redirect URI it did
  *  not register gets an error PAGE, never a redirect: sending the rider to an
@@ -104,10 +128,17 @@ async function readRequest(
   if (q.response_type !== 'code') return { ok: false, why: 'unsupported_response_type', back }
   if (q.code_challenge_method !== 'S256' || !validChallenge(q.code_challenge))
     return { ok: false, why: 'invalid_request', back }
+  // No `resource` is this server's one resource, which is what a client from
+  // before the parameter meant. One that names somewhere else is refused rather
+  // than quietly handed a token for /mcp it did not ask for.
+  if (q.resource !== undefined && !resourceMatches(q.resource, MCP_RESOURCE))
+    return { ok: false, why: 'invalid_target', back }
+  const scopes = parseScope(q.scope)
+  if (!scopes) return { ok: false, why: 'invalid_scope', back }
   return {
     ok: true,
     name: client.name,
-    req: { clientId: client.id, redirectUri: back, challenge: q.code_challenge, state: q.state },
+    req: { clientId: client.id, redirectUri: back, challenge: q.code_challenge, state: q.state, scopes },
   }
 }
 
@@ -123,6 +154,17 @@ function errorPage(c: Context<AuthEnv>, message: string) {
 }
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)
+
+/** What the rider is about to allow, from the scopes actually being granted, so
+ *  an app that asked only to read is not described as one that can edit. */
+function consentLine(scopes: Scope[]): string {
+  const can = ['read the rides you are on']
+  if (scopes.includes('search')) can.push('search for places')
+  if (scopes.includes('write')) can.push('add, move and remove stops on rides you can edit')
+  const list = can.length > 2 ? `${can.slice(0, -1).join(', ')}, and ${can[can.length - 1]}` : can.join(' and ')
+  const cannot = scopes.includes('write') ? '' : ' It will not be able to change any ride.'
+  return `It will be able to ${list}, as you.${cannot}`
+}
 
 oauthRoutes.get('/oauth/authorize', async (c) => {
   const q = c.req.query()
@@ -153,6 +195,8 @@ oauthRoutes.get('/oauth/authorize', async (c) => {
     code_challenge_method: 'S256',
     response_type: 'code',
     state: read.req.state ?? '',
+    scope: scopeString(read.req.scopes),
+    resource: MCP_RESOURCE,
   })
     .map(([k, v]) => `<input type="hidden" name="${k}" value="${escapeHtml(v)}">`)
     .join('\n    ')
@@ -163,7 +207,7 @@ oauthRoutes.get('/oauth/authorize', async (c) => {
       body: `<section class="narrow oauth-consent">
   <h1>Let ${escapeHtml(read.name)} plan with you?</h1>
   <p class="oauth-where">If you allow it, you will be sent back to <strong>${escapeHtml(new URL(read.req.redirectUri).host)}</strong>. “${escapeHtml(read.name)}” is the name the app gave itself, so only allow it if you just asked an app you trust to connect to&nbsp;Routeloop.</p>
-  <p>It will be able to read the rides you are on, search for places, and add, move and remove stops on rides you can edit, as you. It cannot delete a ride, change who can see one, or read your private stop details on anyone else’s&nbsp;ride.</p>
+  <p>${escapeHtml(consentLine(read.req.scopes))} It cannot delete a ride, change who can see one, or read your private stop details on anyone else’s&nbsp;ride.</p>
   <p>You can disconnect it any time under Robots in your account&nbsp;settings.</p>
   <form method="post" action="/oauth/authorize">
     ${hidden}
@@ -185,7 +229,10 @@ oauthRoutes.post('/oauth/authorize', requireActive, requireSameOrigin, async (c)
   const state = read.req.state || undefined
   if (body.decision !== 'allow')
     return c.redirect(redirectWith(read.req.redirectUri, { error: 'access_denied', state }), 302)
-  const code = await issueCode(read.req.clientId, currentUser(c).id, read.req.redirectUri, read.req.challenge)
+  const code = await issueCode(read.req.clientId, currentUser(c).id, read.req.redirectUri, read.req.challenge, {
+    scopes: read.req.scopes,
+    resource: MCP_RESOURCE,
+  })
   return c.redirect(redirectWith(read.req.redirectUri, { code, state }), 302)
 })
 
@@ -201,13 +248,14 @@ oauthRoutes.post('/oauth/token', async (c) => {
       clientId: body.client_id,
       redirectUri: body.redirect_uri,
       verifier: body.code_verifier,
+      resource: body.resource,
     })
-    return tokens ? c.json(tokens) : fail('invalid_grant')
+    return typeof tokens === 'string' ? fail(tokens) : c.json(tokens)
   }
   if (body.grant_type === 'refresh_token') {
     if (!body.refresh_token) return fail('invalid_request')
-    const tokens = await refresh(body.refresh_token, body.client_id)
-    return tokens ? c.json(tokens) : fail('invalid_grant')
+    const tokens = await refresh(body.refresh_token, body.client_id, { scope: body.scope, resource: body.resource })
+    return typeof tokens === 'string' ? fail(tokens) : c.json(tokens)
   }
   return fail('unsupported_grant_type')
 })

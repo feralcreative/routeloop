@@ -244,6 +244,10 @@ async function ridersPage(c: Context<AuthEnv>, tab: Tab) {
   const active: Tab = q ? 'all' : qt === 'all' || qt === 'friends' || qt === 'active' ? qt : tab
   const metric = toMetric(c.req.query('metric'))
   const back = `/riders?tab=${active}${q ? `&q=${encodeURIComponent(q)}` : ''}`
+  // Each tab's own address, written into the bar on a switch by tabs.js. A search
+  // belongs to All riders and a metric to Most active, so only those tabs keep them.
+  const tabHref = (t: Tab) =>
+    `/riders?tab=${t}${q && t === 'all' ? `&q=${encodeURIComponent(q)}` : ''}${t === 'active' && metric !== 'miles' ? `&metric=${metric}` : ''}`
 
   const [incoming, friends, sent, blocked, roster, board, mine, units] = await Promise.all([
     listIncoming(me.id),
@@ -295,6 +299,7 @@ async function ridersPage(c: Context<AuthEnv>, tab: Tab) {
           class={`page-tab${on('friends') ? ' is-active' : ''}`}
           role="tab"
           id="tab-friends"
+          data-href={tabHref('friends')}
           aria-controls="panel-friends"
           aria-selected={on('friends') ? 'true' : 'false'}
           tabindex={on('friends') ? undefined : -1}
@@ -306,6 +311,7 @@ async function ridersPage(c: Context<AuthEnv>, tab: Tab) {
           class={`page-tab${on('all') ? ' is-active' : ''}`}
           role="tab"
           id="tab-all"
+          data-href={tabHref('all')}
           aria-controls="panel-all"
           aria-selected={on('all') ? 'true' : 'false'}
           tabindex={on('all') ? undefined : -1}
@@ -317,6 +323,7 @@ async function ridersPage(c: Context<AuthEnv>, tab: Tab) {
           class={`page-tab${on('active') ? ' is-active' : ''}`}
           role="tab"
           id="tab-active"
+          data-href={tabHref('active')}
           aria-controls="panel-active"
           aria-selected={on('active') ? 'true' : 'false'}
           tabindex={on('active') ? undefined : -1}

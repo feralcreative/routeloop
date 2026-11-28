@@ -9117,7 +9117,7 @@
       }
       if (!state.rideId) {
         state.rideId = data.id;
-        history.replaceState(null, "", "/builder/" + data.id);
+        history.replaceState(null, "", "/builder/" + data.id + location.search + location.hash);
         // The draft was filed under "new"; move it before it becomes an orphan.
         HIST.Draft.adopt(state.rideId);
         // THE FIRST SAVE IS WHEN A NEW RIDE GETS A ROSTER, and the prefetch in init() ran
@@ -9792,9 +9792,13 @@
     wireMeta();
     initTabs();
     wireRiders();
-    // `/builder/:id#riders` is where the roster page sends an organizer to add and
-    // invite people (#428), so that link opens on the tab it names.
-    if (location.hash === "#riders" && $("tab-riders")) $("tab-riders").click();
+    // `?tab=groups` or `?tab=riders` opens on that tab, and switching tabs writes it
+    // (tabs.js), so the address is always a link to the tab on screen. `#riders` is
+    // the older form, where the roster page sends an organizer to add and invite
+    // people (#428), and still works.
+    const wantTab = new URLSearchParams(location.search).get("tab") || (location.hash === "#riders" ? "riders" : "");
+    const openTab = /^(groups|riders)$/.test(wantTab) ? $("tab-" + wantTab) : null;
+    if (openTab) openTab.click();
     wireRoutes();
     // Delegated on the container rather than on each list, so the handlers survive
     // renderRoutes() replacing every list. Sortable cannot work that way — it binds
@@ -9970,7 +9974,7 @@
   function agentApply(ride, sent) {
     if (!CAN_EDIT || !ride || !Array.isArray(ride.routes) || ride.routes.length === 0) return false;
     if (!sent || sent.seq !== editSeq || sent.remote !== remoteSeq) return false;
-    beginEdit("assistant");
+    beginEdit("Roadbot’s changes");
     const activeUid = state.routes[state.active] && state.routes[state.active].uid;
     state.routes = ride.routes.map(routeFromPayload);
     state.routes.forEach(fillMissingLegs);
