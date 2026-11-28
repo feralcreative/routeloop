@@ -71,20 +71,20 @@ Saved places: up to 500 places in up to 50 groups, each with a name, location, u
 
 Two ways to plan with AI, and the rider pays the model company directly for both; Routeloop charges nothing and pays for no model tokens:
 
-1. RoadBot, the builder's assistant, on the rider's own Anthropic or OpenAI key, with no Routeloop spending cap.
+1. Roadbot, the builder's assistant, on the rider's own Anthropic or OpenAI key, with no Routeloop spending cap.
 2. Claude or ChatGPT connected over MCP at `<site>/mcp`.
 
-There is no free allowance. A rider with no key of their own who opens RoadBot is told to add one under Robots or connect Claude or ChatGPT.
+There is no free allowance. A rider with no key of their own who opens Roadbot is told to add one under Robots or connect Claude or ChatGPT.
 
-RoadBot is a floating window over the map that minimizes to a button. It proposes changes as one step the rider applies or discards (Undo works after applying); it refuses to apply if the ride changed meanwhile. It only appears for riders who can edit. Each message is up to 4,000 characters; the recent conversation is resent each turn and clears on reload. MCP changes save immediately and appear in an open builder.
+Roadbot is a floating window over the map that minimizes to a button. It proposes changes as one step the rider applies or discards (Undo works after applying); it refuses to apply if the ride changed meanwhile. It only appears for riders who can edit. Each message is up to 4,000 characters; the recent conversation is resent each turn and clears on reload. MCP changes save immediately and appear in an open builder.
 
 Limits:
 
-- In RoadBot, every turn: up to 12 model steps, 6 place searches, and 30 routed legs. A turn that hits a limit stops and says to ask it to carry on. Over MCP there is no per-turn limit, because each tool call is its own request; only the daily ceiling applies.
+- In Roadbot, every turn: up to 12 model steps, 6 place searches, and 30 routed legs. A turn that hits a limit stops and says to ask it to carry on. Over MCP there is no per-turn limit, because each tool call is its own request; only the daily ceiling applies.
 - Map calls: 300 a day per rider, from any source, own key included, resetting at midnight UTC.
 - Builder: 20 messages a minute, one turn at a time. MCP: 120 calls a minute.
 
-Own keys (Robots, RoadBot): one Anthropic key and one OpenAI key. A key is checked with the provider when saved, stored encrypted, and only its last four characters are shown again; charges go to the rider's provider account. Models: Claude Opus 5.5, Sonnet 5.5 (default), Haiku 5.5; GPT-6 Astra, GPT-6.1 Sol (default), GPT-6.1 Terra, GPT-6 Luna. With both keys, "Which key answers" sets the default and the Claude | GPT switch in the window picks per message. Remove my key deletes it.
+Own keys (Robots, Roadbot): one Anthropic key and one OpenAI key. A key is checked with the provider when saved, stored encrypted, and only its last four characters are shown again; charges go to the rider's provider account. Models: Claude Opus 5.5, Sonnet 5.5 (default), Haiku 5.5; GPT-6 Astra, GPT-6.1 Sol (default), GPT-6.1 Terra, GPT-6 Luna. With both keys, "Which key answers" sets the default and the Claude | GPT switch in the window picks per message. Remove my key deletes it.
 
 Connecting Claude or ChatGPT (Robots, Plan from Claude or ChatGPT): add `<site>/mcp` as a connector; the app sends the rider to sign in and approve. A signed-out rider signs in in another tab, then presses Continue. The consent page says the app can read rides, search places, and add, move, and remove stops on rides they can edit, but cannot delete a ride, change who can see one, or read private stop details on another rider's ride. Connected apps are listed with Disconnect.
 
