@@ -2198,6 +2198,10 @@ export const oauthCodes = pgTable('oauth_codes', {
   redirectUri: varchar('redirect_uri', { length: 2000 }).notNull(),
   codeChallenge: varchar('code_challenge', { length: 128 }).notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  // What the rider granted and where it is good (#435): space-separated scopes and
+  // the RFC 8707 resource, carried onto both tokens when the code is redeemed.
+  scope: varchar('scope', { length: 200 }),
+  resource: varchar('resource', { length: 2000 }),
 })
 
 export const oauthTokens = pgTable(
@@ -2223,6 +2227,14 @@ export const oauthTokens = pgTable(
     // presented again is the signal that one of two parties holding it is not the
     // rider. Swept with the rest once it expires.
     usedAt: timestamp('used_at', { withTimezone: true }),
+    // NULL ON BOTH MEANS A TOKEN MINTED BEFORE #435, which was good for everything
+    // at /mcp, the only resource there has ever been: storedScopes() and
+    // tokenGoodAt() in src/oauth/policy.ts read a null that way. Nullable so the
+    // columns are additive and nothing is backfilled. The release before this one
+    // writes nulls too, so a scoped grant exchanged through the old color during
+    // the cutover that ships this comes back unrestricted.
+    scope: varchar('scope', { length: 200 }),
+    resource: varchar('resource', { length: 2000 }),
   },
   (t) => [
     uniqueIndex('uq_oauth_token_hash').on(t.tokenHash),

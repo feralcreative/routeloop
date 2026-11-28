@@ -490,3 +490,70 @@ describe('web search sources', () => {
     )
   })
 })
+
+// #435: scopes and the resource binding. The token endpoint and /mcp are thin over
+// these, and nothing here needs a database.
+describe('oauth scopes and resource', () => {
+  it('reads a missing scope as everything and a known one as itself plus read', async () => {
+    const { parseScope, SCOPES } = await import('../src/oauth/policy')
+    expect(parseScope(undefined)).toEqual([...SCOPES])
+    expect(parseScope('  ')).toEqual([...SCOPES])
+    expect(parseScope('read')).toEqual(['read'])
+    expect(parseScope('write')).toEqual(['read', 'write'])
+    expect(parseScope('write  search read')).toEqual(['read', 'search', 'write'])
+  })
+
+  it('drops a scope it does not know and refuses a request with none it does', async () => {
+    const { parseScope } = await import('../src/oauth/policy')
+    expect(parseScope('read offline_access')).toEqual(['read'])
+    expect(parseScope('offline_access')).toBeNull()
+    expect(parseScope(7)).toBeNull()
+  })
+
+  it('reads a token from before scopes as able to do everything', async () => {
+    const { storedScopes, scopeString, SCOPES } = await import('../src/oauth/policy')
+    expect(storedScopes(null)).toEqual([...SCOPES])
+    expect(storedScopes('read search')).toEqual(['read', 'search'])
+    expect(storedScopes('')).toEqual([])
+    expect(scopeString(['write', 'read'])).toBe('read write')
+  })
+
+  it('lets a refresh narrow a grant and never widen it', async () => {
+    const { narrowScope } = await import('../src/oauth/policy')
+    expect(narrowScope(['read', 'search'], undefined)).toEqual(['read', 'search'])
+    expect(narrowScope(['read', 'search'], 'read')).toEqual(['read'])
+    expect(narrowScope(['read', 'search'], 'read write')).toBeNull()
+    expect(narrowScope(['read'], 'nonsense')).toBeNull()
+  })
+
+  it('matches the resource as a URL and nothing else as it', async () => {
+    const { resourceMatches, tokenGoodAt } = await import('../src/oauth/policy')
+    const mcp = 'https://routeloop.app/mcp'
+    expect(resourceMatches('https://routeloop.app/mcp', mcp)).toBe(true)
+    expect(resourceMatches('https://ROUTELOOP.app/mcp/', mcp)).toBe(true)
+    expect(resourceMatches('https://routeloop.app', mcp)).toBe(false)
+    expect(resourceMatches('https://routeloop.app/mcp?x=1', mcp)).toBe(false)
+    expect(resourceMatches('https://evil.example/mcp', mcp)).toBe(false)
+    expect(resourceMatches('not a url', mcp)).toBe(false)
+    expect(resourceMatches(undefined, mcp)).toBe(false)
+    expect(tokenGoodAt(null, mcp)).toBe(true)
+    expect(tokenGoodAt(mcp, mcp)).toBe(true)
+    expect(tokenGoodAt('https://routeloop.app/api', mcp)).toBe(false)
+  })
+
+  it('gives every tool one scope, and write to everything that changes anything', async () => {
+    const { scopeOf } = await import('../src/oauth/policy')
+    const { TOOLS } = await import('../src/agent/tools')
+    for (const t of TOOLS) {
+      const s = scopeOf(t.cap)
+      if (t.cap.mutates || t.cap.writes) expect(s, t.name).toBe('write')
+      else if (t.cap.spends) expect(s, t.name).toBe('search')
+      else expect(s, t.name).toBe('read')
+    }
+    const by = (n: string) => scopeOf(TOOLS.find((t) => t.name === n)!.cap)
+    expect(by('get_ride')).toBe('read')
+    expect(by('search_places')).toBe('search')
+    expect(by('add_stop')).toBe('write')
+    expect(by('set_trip_brief')).toBe('write')
+  })
+})

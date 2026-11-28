@@ -23,7 +23,7 @@ import { APP_ORIGIN, DEV_LOGIN_EMAIL, IS_DEV, IS_LOCAL_DATABASE } from '../src/c
 import { db } from '../src/db/index'
 import { oauthClients, users } from '../src/db/schema'
 import { issueCode, redeemCode, registerClient } from '../src/oauth/service'
-import { s256 } from '../src/oauth/policy'
+import { SCOPES, s256 } from '../src/oauth/policy'
 
 type Text = { content?: Array<{ type: string; text?: string }>; isError?: boolean }
 const textOf = (r: unknown) =>
@@ -67,9 +67,12 @@ async function main(): Promise<void> {
     process.once(sig, () => void cleanup().finally(() => process.exit(130)))
   try {
     const verifier = randomBytes(32).toString('base64url')
-    const code = await issueCode(clientId, user.id, redirect, s256(verifier))
+    const code = await issueCode(clientId, user.id, redirect, s256(verifier), {
+      scopes: [...SCOPES],
+      resource: `${APP_ORIGIN}/mcp`,
+    })
     const tokens = await redeemCode({ code, clientId, redirectUri: redirect, verifier })
-    if (!tokens) throw new Error('could not redeem the code')
+    if (typeof tokens === 'string') throw new Error(`could not redeem the code: ${tokens}`)
 
     const client = new Client({ name: 'routeloop-smoke', version: '1.0.0' })
     await client.connect(
