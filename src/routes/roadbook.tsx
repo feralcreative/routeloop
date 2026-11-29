@@ -132,6 +132,8 @@ roadbookRoutes.get('/m/:slug/roadbook', async (c) => {
     page({
       title: `${m.title} – ${wd(w, 'roadbook')}`,
       user,
+      // Keep on this phone stores this page; see `bugzap` on PageOpts.
+      bugzap: false,
       words: w,
       ride: m,
       bodyClass: 'roadbook-page',

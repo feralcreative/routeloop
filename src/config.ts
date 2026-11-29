@@ -74,6 +74,20 @@ function validated(name: string, ok: (v: string) => boolean): string {
 export const GA_MEASUREMENT_ID = validated('GA_MEASUREMENT_ID', isGaMeasurementId)
 export const CF_BEACON_TOKEN = validated('CF_BEACON_TOKEN', isCfBeaconToken)
 
+// --- Bugzap -------------------------------------------------------------------
+//
+// The pin-feedback widget, emitted on STAGE ONLY; see src/views/bugzap.ts. The site
+// key is public by design and ships in page source, so it is a constant, not a key
+// to push. The signing secret is the one thing here that is a secret: it signs the
+// identity token that vouches for the signed-in rider, and it must never reach a
+// page. OPTIONAL, the TURNSTILE_* shape: in the deploy's printf block and both
+// compose color blocks, never in REMOTE_ENV_KEYS. Without it the widget still
+// loads on stage and every visitor reports as a guest.
+export const isBugzapSiteKey = (v: string): boolean => /^bz_pk_[A-Za-z0-9]{22}$/.test(v)
+export const isBugzapSecret = (v: string): boolean => /^bz_sk_[A-Za-z0-9]{32}$/.test(v)
+export const BUGZAP_SITE_KEY = 'bz_pk_kNsrYDseCVZW7PUzMWOZPG'
+export const BUGZAP_SIGNING_SECRET = validated('BUGZAP_SIGNING_SECRET', isBugzapSecret)
+
 // Render the analytics locally as though this were prod, for a visitor from this
 // country — the only way to see the EU consent bar before a deploy, since stage can
 // never render it and a unit test cannot measure a header. Dev-only BY CONSTRUCTION:
