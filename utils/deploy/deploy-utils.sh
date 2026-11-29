@@ -208,7 +208,10 @@ cmd_colors() {
 cmd_push_env() {
   log_info "Writing ${NAS_DEPLOY_PATH}/.env on ${DEPLOY_ENV} from your local .env."
   log_info "Nothing is built, pushed or restarted."
-  DEPLOY_ENV="$DEPLOY_ENV" ENV_ONLY=1 bash "${SCRIPT_DIR}/deploy.sh"
+  # --force was consumed by this script's own parser as FORCE_CLONE, and deploy.sh
+  # resets FORCE from its arguments, so hand it on or the flag the dirty-tree
+  # refusal asks for can never arrive.
+  DEPLOY_ENV="$DEPLOY_ENV" ENV_ONLY=1 bash "${SCRIPT_DIR}/deploy.sh" ${FORCE_CLONE:+--force}
 }
 
 cmd_unlock() {
