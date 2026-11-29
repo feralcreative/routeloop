@@ -141,8 +141,8 @@ services:
       # — stage reads the same .env and renders neither.
       GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
       CF_BEACON_TOKEN: ${CF_BEACON_TOKEN:-}
-      # Signs the Bugzap identity token on STAGE; read nowhere else. Optional:
-      # without it the widget takes guest reports. See src/views/bugzap.ts.
+      # Signs the Bugzap identity token on stage and prod. Optional:
+      # without it stage takes guest reports and prod emits none. See src/views/bugzap.ts.
       BUGZAP_SIGNING_SECRET: ${BUGZAP_SIGNING_SECRET:-}
       # Which half of the pair this is. Reported by /healthz and by nothing else.
       APP_COLOR: blue
@@ -256,8 +256,8 @@ services:
       # — stage reads the same .env and renders neither.
       GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
       CF_BEACON_TOKEN: ${CF_BEACON_TOKEN:-}
-      # Signs the Bugzap identity token on STAGE; read nowhere else. Optional:
-      # without it the widget takes guest reports. See src/views/bugzap.ts.
+      # Signs the Bugzap identity token on stage and prod. Optional:
+      # without it stage takes guest reports and prod emits none. See src/views/bugzap.ts.
       BUGZAP_SIGNING_SECRET: ${BUGZAP_SIGNING_SECRET:-}
       # Which half of the pair this is. Reported by /healthz and by nothing else.
       APP_COLOR: green

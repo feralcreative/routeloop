@@ -140,7 +140,7 @@ export type PageOpts = {
    */
   analytics?: boolean
   /**
-   * Set false to leave the stage-only Bugzap embed off a page. The embed carries
+   * Set false to leave the Bugzap embed (stage and prod) off a page. The embed carries
    * a token signed for the signed-in rider, so a page whose HTML is STORED must
    * not have it: Keep on this phone writes the on-the-road page and the roadbook
    * into Cache Storage, where a token would outlive the sign-in it vouches for.
@@ -1225,7 +1225,7 @@ ${opts.scripts ?? ''}
 -->
 ${analytics.scripts}
 <!--
-  Bugzap, the pin-feedback widget: STAGE ONLY and empty everywhere else. It
+  Bugzap, the pin-feedback widget: stage and prod, empty on a dev server. It
   takes the analytics opt-out, because a report records the address it was
   filed from, and its own for the pages Keep stores. See views/bugzap.ts.
 -->

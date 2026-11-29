@@ -1,4 +1,4 @@
-// Bugzap on stage: the rule that decides what a page emits, the identity token
+// Bugzap on stage and prod: the rule that decides what a page emits, the identity token
 // the server signs, and the text pins that hold the deploy wiring in step. See
 // src/views/bugzap.ts for the design.
 import { describe, expect, it } from 'vitest'
@@ -30,27 +30,39 @@ describe('the shape checks', () => {
 })
 
 describe('bugzapSnippet', () => {
-  it('emits nothing anywhere but stage', () => {
-    expect(bugzapSnippet({ stage: false, siteKey: SITE, secret: SECRET, user: RIDER, nowS: NOW })).toBe('')
+  it('emits nothing where it is not deployed', () => {
+    expect(
+      bugzapSnippet({ deployed: false, guests: true, siteKey: SITE, secret: SECRET, user: RIDER, nowS: NOW }),
+    ).toBe('')
   })
 
   it('emits nothing for a malformed site key', () => {
-    expect(bugzapSnippet({ stage: true, siteKey: '</script>', secret: SECRET, user: RIDER, nowS: NOW })).toBe('')
+    expect(
+      bugzapSnippet({ deployed: true, guests: true, siteKey: '</script>', secret: SECRET, user: RIDER, nowS: NOW }),
+    ).toBe('')
   })
 
   it('leaves the identity key out with no secret, so every visitor is a guest', () => {
-    const html = bugzapSnippet({ stage: true, siteKey: SITE, secret: '', user: RIDER, nowS: NOW })
+    const html = bugzapSnippet({ deployed: true, guests: true, siteKey: SITE, secret: '', user: RIDER, nowS: NOW })
     expect(initOf(html)).toEqual({ site: SITE })
     expect(html).toContain('<script async src="https://bugzap.app/v1/bugzap.js"></script>')
   })
 
+  it('emits nothing with no secret where guests are off, which is prod', () => {
+    for (const secret of ['', 'bz_sk_short']) {
+      expect(bugzapSnippet({ deployed: true, guests: false, siteKey: SITE, secret, user: RIDER, nowS: NOW })).toBe('')
+    }
+    const html = bugzapSnippet({ deployed: true, guests: false, siteKey: SITE, secret: SECRET, user: null, nowS: NOW })
+    expect(initOf(html)).toEqual({ site: SITE, identity: null })
+  })
+
   it('sends null for a signed-out visitor, which hides the launcher', () => {
-    const html = bugzapSnippet({ stage: true, siteKey: SITE, secret: SECRET, user: null, nowS: NOW })
+    const html = bugzapSnippet({ deployed: true, guests: true, siteKey: SITE, secret: SECRET, user: null, nowS: NOW })
     expect(initOf(html)).toEqual({ site: SITE, identity: null })
   })
 
   it('signs a token for the signed-in rider and never emits the secret', () => {
-    const html = bugzapSnippet({ stage: true, siteKey: SITE, secret: SECRET, user: RIDER, nowS: NOW })
+    const html = bugzapSnippet({ deployed: true, guests: true, siteKey: SITE, secret: SECRET, user: RIDER, nowS: NOW })
     expect(html).not.toContain(SECRET)
     const [h, p, s] = (initOf(html).identity as string).split('.') as [string, string, string]
     expect(decode(h)).toEqual({ alg: 'HS256', typ: 'JWT' })
@@ -66,7 +78,7 @@ describe('bugzapSnippet', () => {
 
   it('puts nothing a rider typed into the markup outside the signed token', () => {
     const user = { id: 7, displayName: '</script><script>alert(1)</script>', email: null }
-    const html = bugzapSnippet({ stage: true, siteKey: SITE, secret: SECRET, user, nowS: NOW })
+    const html = bugzapSnippet({ deployed: true, guests: true, siteKey: SITE, secret: SECRET, user, nowS: NOW })
     expect(html).not.toContain('alert')
     expect(html.match(/<\/script>/g)).toHaveLength(2)
   })
@@ -109,8 +121,14 @@ describe('the wiring', () => {
     expect(read('src/routes/invites.tsx')).toMatch(/class="invite-link"[^>]*data-bugzap-mask/)
   })
 
-  it('is gated on stage and nothing wider', () => {
-    expect(read('src/views/bugzap.ts')).toContain('stage: IS_STAGE,')
+  it('is gated on stage and prod, and never on a dev server', () => {
+    expect(read('src/views/bugzap.ts')).toContain('deployed: IS_STAGE || IS_PROD,')
+    expect(read('src/views/bugzap.ts')).toContain('guests: IS_STAGE,')
+    expect(read('src/config.ts')).toContain('export const IS_PROD = !IS_DEV && !IS_STAGE')
+  })
+
+  it('is named on the privacy page, since prod sends a rider\u2019s report to it', () => {
+    expect(read('src/content/privacy.html')).toContain('<strong>Bugzap</strong>')
   })
 
   it('sends the secret, optional, and does not require it', () => {

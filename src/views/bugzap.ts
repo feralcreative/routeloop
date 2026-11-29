@@ -1,7 +1,9 @@
-// Bugzap, the pin-feedback widget, on every page of STAGE and nowhere else.
-// Stage is where a build is looked over before it ships, so that is where a
-// tester should be able to pin a note to the thing that is wrong; prod has its
-// own feedback form and a laptop's origin is not on the Bugzap site's allowlist.
+// Bugzap, the pin-feedback widget, on every page of STAGE and PROD and never
+// in development. It went on stage first, 2026-11-28, where a build is looked
+// over before it ships; prod took the same embed and the same site key a day
+// later, beside its own feedback form. A laptop's origin is not on the Bugzap
+// site's allowlist, so a dev server emits nothing. The allowlist must name each
+// deployed origin exactly, or the widget loads and every report is refused.
 //
 // TWO HALVES, RULE FROM QUERY, the views/analytics.ts arrangement. Everything
 // above `bugzapMarkup()` is a function of its arguments and is what
@@ -14,13 +16,18 @@
 // emitted. Every claim is inside the signature, so nobody with devtools can
 // swap in another rider's address.
 //
+// PROD NEVER TAKES GUESTS. With no valid secret the embed is absent there,
+// because a guest embed offers the launcher to every signed-out visitor on the
+// internet and the privacy page says it is shown to signed-in riders.
+//
 // THREE STATES, AND THE `identity` KEY IS WHAT TELLS THEM APART TO THE WIDGET:
-//   no secret configured   → the key is ABSENT, and every visitor is a guest
+//   no secret, stage       → the key is ABSENT, and every visitor is a guest
+//   no secret, prod        → no embed at all
 //   secret, signed in      → a token
 //   secret, signed out     → null, and the launcher stays hidden
 // Absent and null are different on purpose; see docs/embed.md in the Bugzap repo.
 import { createHmac } from 'node:crypto'
-import { BUGZAP_SIGNING_SECRET, BUGZAP_SITE_KEY, IS_STAGE, isBugzapSecret, isBugzapSiteKey } from '../config'
+import { BUGZAP_SIGNING_SECRET, BUGZAP_SITE_KEY, IS_PROD, IS_STAGE, isBugzapSecret, isBugzapSiteKey } from '../config'
 
 /** Bugzap asks for 24 hours or less and refuses anything over seven days. */
 export const BUGZAP_TOKEN_TTL_S = 24 * 60 * 60
@@ -57,21 +64,25 @@ export function signBugzapIdentity(claims: BugzapClaims, secret: string): string
 }
 
 /**
- * The embed, or '' anywhere but stage. The init options go through JSON with
+ * The embed, or '' where it is not deployed. The init options go through JSON with
  * `<` and `>` escaped, which is what Bugzap's embed doc asks for; the site key
  * and the secret have to pass their shape checks first, so a malformed value
  * emits nothing rather than a broken widget.
  */
 export function bugzapSnippet(i: {
-  stage: boolean
+  deployed: boolean
+  /** Whether a missing secret falls back to guest reports. Stage only. */
+  guests: boolean
   siteKey: string
   secret: string
   user: BugzapUser | null
   nowS: number
 }): string {
-  if (!i.stage || !isBugzapSiteKey(i.siteKey)) return ''
+  if (!i.deployed || !isBugzapSiteKey(i.siteKey)) return ''
   const init: { site: string; identity?: string | null } = { site: i.siteKey }
-  if (isBugzapSecret(i.secret)) {
+  if (!isBugzapSecret(i.secret)) {
+    if (!i.guests) return ''
+  } else {
     init.identity = i.user ? signBugzapIdentity(bugzapClaims(i.user, i.nowS), i.secret) : null
   }
   const json = JSON.stringify(init).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')
@@ -92,7 +103,8 @@ export function bugzapSnippet(i: {
 export function bugzapMarkup(opts: { enabled?: boolean; user: BugzapUser | null }): string {
   if (opts.enabled === false) return ''
   return bugzapSnippet({
-    stage: IS_STAGE,
+    deployed: IS_STAGE || IS_PROD,
+    guests: IS_STAGE,
     siteKey: BUGZAP_SITE_KEY,
     secret: BUGZAP_SIGNING_SECRET,
     user: opts.user,
