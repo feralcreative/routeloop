@@ -238,7 +238,7 @@ function Notice({ query, link }: { query: (k: string) => string | undefined; lin
           <strong>Copy this now.</strong> Only the hash is stored, so this is the one time the link exists. Lost it?
           Regenerate—that kills the old one and keeps the seats.
         </p>
-        <input class="invite-link" type="text" readonly value={link} onclick="this.select()" />
+        <input class="invite-link" type="text" readonly value={link} onclick="this.select()" data-bugzap-mask />
       </div>
     )
   }

@@ -38,6 +38,7 @@ export function siteIconLinks(): string {
 export { jsonScript } from './json-script'
 import { jsonScript } from './json-script'
 import { analyticsMarkup } from './analytics'
+import { bugzapMarkup } from './bugzap'
 
 // Google's inline bootstrap loader, verbatim from their docs, which defines
 // google.maps.importLibrary() and nothing else. Map pages emit this instead of a
@@ -138,6 +139,14 @@ export type PageOpts = {
    * `/i/:token` — opts out. Absence is on; see src/views/analytics.ts.
    */
   analytics?: boolean
+  /**
+   * Set false to leave the stage-only Bugzap embed off a page. The embed carries
+   * a token signed for the signed-in rider, so a page whose HTML is STORED must
+   * not have it: Keep on this phone writes the on-the-road page and the roadbook
+   * into Cache Storage, where a token would outlive the sign-in it vouches for.
+   * Absence is on, and `analytics: false` switches it off too.
+   */
+  bugzap?: boolean
   /** Plain message; page() supplies the <noscript> wrapper and markup. */
   noscript?: string
   /**
@@ -1215,6 +1224,12 @@ ${opts.scripts ?? ''}
   them through character classes that cannot close a tag; see analytics.ts.
 -->
 ${analytics.scripts}
+<!--
+  Bugzap, the pin-feedback widget: STAGE ONLY and empty everywhere else. It
+  takes the analytics opt-out, because a report records the address it was
+  filed from, and its own for the pages Keep stores. See views/bugzap.ts.
+-->
+${bugzapMarkup({ enabled: opts.analytics !== false && opts.bugzap !== false, user: opts.user ?? null })}
 ${IS_DEV ? liveReloadScript() : ''}
 ${IS_DEV ? `<script src="${asset('/js/devtools.js')}" defer></script>` : ''}
 </body>

@@ -205,6 +205,8 @@ goRoutes.get('/m/:slug/go', async (c) => {
     page({
       title: `${m.title} – on the road`,
       user,
+      // Keep on this phone stores this page; see `bugzap` on PageOpts.
+      bugzap: false,
       words: w,
       ride: m,
       variant: 'splash',
