@@ -647,6 +647,37 @@ $octagon: polygon(
   }
 }
 
+// DESCRIBE A RIDE (views/roadbot.tsx): the Roadbot launcher's field, yellow under
+// a black legend, with the robot where a guide sign's arrow would be. The mark is
+// inline SVG in the markup, in currentColor, so `sign-field()` dropping the
+// arrow's ::before is exactly right. It leads the line, like the launcher leads
+// the window.
+.btn.btn-sign.btn-roadbot:not([hidden]) {
+  @include sign-field($yield, true);
+  flex-direction: row;
+  gap: 0.5em;
+  padding-left: 1.05rem;
+
+  svg {
+    flex: none;
+    position: relative;
+    top: -0.1em;
+    width: 1.3125em;
+    height: 1.3125em;
+  }
+
+  // No key stored: grayed, and the link leads to Robots.
+  &.is-off {
+    filter: grayscale(1);
+    opacity: 0.55;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 0.8;
+    }
+  }
+}
+
 // A fifth member, 2026-09-16: the guide sign's own field with the arrow off,
 // for a sign that sits BESIDE one of the flat-field signs. The arrow's box is
 // taller than the text line, so an arrowed sign in a row with an arrowless one

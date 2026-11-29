@@ -119,6 +119,9 @@
 // fixed width whatever the sign measures.
 .dash-cta {
   margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 
   .btn {
     display: inline-flex;
@@ -131,6 +134,12 @@
         // worth naming: the arrow's side is TIGHTER, because the arrow's bounding box
         // carries air that the glyphs of a word do not.
     padding: calc(0.75em + 0.1em) 1.05em calc(0.75em - 0.1em) 1.4em;
+  }
+
+  // The Describe sign beside it, mirrored: its mark leads, so its tighter side
+  // is the left. Five classes deep because its own rule in _chrome.scss is four.
+  .btn.btn-sign.btn-roadbot:not([hidden]) {
+    padding: calc(0.75em + 0.1em) 1.4em calc(0.75em - 0.1em) 1.05em;
   }
 }
 

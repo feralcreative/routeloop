@@ -35,6 +35,8 @@ import { shapeStats } from '../stats/shape'
 import type { DashboardStats, MonthPoint, RecordTile, RoleBar, Tile } from '../stats/shape'
 import { unitsFor } from '../views/prefs'
 import { Wd, Wds, aWd, cap, wd, wds, wn, type Words } from '../views/vocab'
+import { DescribeRide, type RoadbotDoor } from '../views/roadbot'
+import { roadbotDoor } from '../agent/usage'
 import { SEP } from '../views/sep'
 
 export const homeRoutes = new Hono<AuthEnv>()
@@ -278,7 +280,7 @@ function RecordCard({ r }: { r: RecordTile }) {
 //
 // The third door is deliberately quieter than the other two: /explore is a real way to
 // start, but it is not what this app is for.
-function FirstRun({ w }: { w: Words }) {
+function FirstRun({ w, door }: { w: Words; door: RoadbotDoor }) {
   return (
     <section class="first-run">
       <h2>Nothing planned yet</h2>
@@ -317,6 +319,7 @@ function FirstRun({ w }: { w: Words }) {
         <a class="btn" href="/builder">
           Plan your first {wd(w, 'journey')}
         </a>{' '}
+        <DescribeRide w={w} door={door} />{' '}
         <a class="linkbtn" href="/import">
           or import one you already have
         </a>
@@ -414,7 +417,7 @@ homeRoutes.get('/dash', requireActive, (c) => dashboard(c))
 async function dashboard(c: Context<AuthEnv>) {
   const user = currentUser(c)
 
-  const [stats, cached, global] = await Promise.all([
+  const [stats, cached, global, door] = await Promise.all([
     loadStats(user.id),
     cachedUsedBytes(user.id),
     // Cohort averages, shared by every viewer and cached for a minute — four
@@ -422,6 +425,7 @@ async function dashboard(c: Context<AuthEnv>) {
     // Promise.all as the rest because a cache hit resolves immediately and a
     // miss should not be serialized behind the rider's own queries.
     cachedGlobalStats(),
+    roadbotDoor(user.id),
   ])
 
   const units = await unitsFor(c)
@@ -517,7 +521,11 @@ async function dashboard(c: Context<AuthEnv>) {
             report on rides already planned, with no way to start the next one
             that did not begin with opening a menu.
 
-            ONE CTA, NOT TWO. A second copy beside the ride list further down
+            A PAIR SINCE 2026-11-28: Plan opens the empty builder and Describe
+            opens it with Roadbot's window up (views/roadbot.tsx). Still one
+            place on the page that starts a ride.
+
+            ONE PLACE, NOT TWO. A second copy beside the ride list further down
             would compete with this one and turn the page's most prominent
             control into a repeated motif.
 
@@ -530,6 +538,7 @@ async function dashboard(c: Context<AuthEnv>) {
               <a class="btn" href="/builder">
                 Plan {aWd(w, 'journey')}
               </a>
+              <DescribeRide w={w} door={door} />
             </p>
           </div>
 
@@ -579,7 +588,7 @@ async function dashboard(c: Context<AuthEnv>) {
           </section>
         </>
       ) : (
-        <FirstRun w={w} />
+        <FirstRun w={w} door={door} />
       )}
     </main>
   ).toString()

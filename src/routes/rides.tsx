@@ -41,6 +41,8 @@ import { binRidesHtml } from '../views/bin'
 import { dateFormatFor, unitsFor } from '../views/prefs'
 import { ridesImOn } from '../members/service'
 import { Wds, aWd, cap, wds, type Words } from '../views/vocab'
+import { DescribeRide, type RoadbotDoor } from '../views/roadbot'
+import { roadbotDoor } from '../agent/usage'
 
 export const ridesRoutes = new Hono<AuthEnv>()
 
@@ -62,7 +64,7 @@ const KEEP_POLICIES = [
 // out of it — the builder and the importer — rather than a second tour of the
 // app. The other four tabs render whatever they hold; a rider with no rides
 // of their own can still have friends with some.
-function Nothing({ w }: { w: Words }) {
+function Nothing({ w, door }: { w: Words; door: RoadbotDoor }) {
   return (
     <div class="rides-empty">
       <p class="empty">Nothing planned yet.</p>
@@ -70,6 +72,7 @@ function Nothing({ w }: { w: Words }) {
         <a class="btn" href="/builder">
           Plan {aWd(w, 'journey')}
         </a>
+        <DescribeRide w={w} door={door} />
         <a class="linkbtn" href="/import">
           Import a file
         </a>
@@ -155,6 +158,7 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
     return qs ? `/rides?${qs}` : '/rides'
   }
   const binError = c.req.query('error')
+  const door = await roadbotDoor(user.id)
 
   const [owned, [{ n: ownedCount }], joined, friendly, publik, feed, binned, dateFormat, units] = await Promise.all([
     db
@@ -365,7 +369,7 @@ ridesRoutes.get('/rides', requireActive, async (c) => {
             </div>
           )}
           {visibleRides.length === 0 && joined.length === 0 ? (
-            <Nothing w={w} />
+            <Nothing w={w} door={door} />
           ) : (
             <ul class="ride-cards ride-cards--dense">
               {visibleRides.map((r) => (

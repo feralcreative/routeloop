@@ -77,6 +77,16 @@ export type StoredKey = { provider: Provider; last4: string; model: string; isDe
 
 /** Every key the rider holds, in PROVIDERS order. A row whose provider this
  *  release does not know is skipped rather than trusted. */
+/** Whether this server offers Roadbot at all, to anybody. */
+export const ROADBOT_OFFERED = (FREE_TIER_ON && ANTHROPIC_API_KEY !== '') || BYO_ENABLED
+
+/** For the Describe a ride sign: `ready`, `off` (no key stored), or null where
+ *  there is no Roadbot to open. */
+export async function roadbotDoor(userId: number): Promise<'ready' | 'off' | null> {
+  if (!ROADBOT_OFFERED) return null
+  return (await roadbotReady(userId)) ? 'ready' : 'off'
+}
+
 /** One read, for the builder's first paint. See `roadbotUsable`. */
 export async function roadbotReady(userId: number): Promise<boolean> {
   const freeConfigured = FREE_TIER_ON && ANTHROPIC_API_KEY !== ''

@@ -353,6 +353,17 @@
       } catch {
         /* Minimized, then. */
       }
+      // `?ask=1` IS THE DESCRIBE A RIDE SIGN (views/roadbot.tsx): the rider asked for
+      // the window, so it opens whatever was remembered, with the caret in it. The
+      // parameter is dropped so a reload does not ask again.
+      const here = new URL(location.href);
+      if (here.searchParams.get("ask") === "1") {
+        here.searchParams.delete("ask");
+        // `window.`, because this file has a `history` of its own: the transcript.
+        window.history.replaceState(window.history.state, "", here);
+        setOpen(true, true);
+        return;
+      }
       // A grayed window is not reopened unasked: it has nothing in it but the reason.
       if (open && ready) setOpen(true, false);
     });
