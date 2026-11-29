@@ -65,6 +65,13 @@ export function pickProvider(
  *  allowance below and the ceiling stay for the day it comes back. */
 export const FREE_TIER_ON = false
 
+/** Whether Roadbot can answer this rider at all: a stored key of their own, or a
+ *  free tier this server is running. False is what grays the launcher and the
+ *  window in the builder. The connector for Claude or ChatGPT is not asked: it
+ *  spends no key here. */
+export const roadbotUsable = (o: { storedKeys: number; freeConfigured: boolean }) =>
+  o.storedKeys > 0 || o.freeConfigured
+
 /** Per rider per calendar month (UTC), in micro-dollars. $0.50. */
 export const FREE_MONTHLY_MICROS = 500_000
 

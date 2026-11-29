@@ -88,7 +88,16 @@ agentRoutes.get('/api/agent/status', requireActiveApi, async (c) => {
     })
   const free = await freeTierState(user.id)
   const answer = freeTierAllows(free)
-  if (!answer.ok) return c.json({ available: false, source: 'free', line: REFUSALS[answer.reason], byo: BYO_ENABLED })
+  // `needsKey` is the one refusal the window grays itself for: nothing can answer
+  // this rider until they store a key. A spent allowance is a line, not a state.
+  if (!answer.ok)
+    return c.json({
+      available: false,
+      source: 'free',
+      line: REFUSALS[answer.reason],
+      byo: BYO_ENABLED,
+      needsKey: answer.reason === 'off',
+    })
   return c.json({
     available: true,
     source: 'free',

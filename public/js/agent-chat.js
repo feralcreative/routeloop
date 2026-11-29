@@ -43,6 +43,11 @@
   // costs nothing, because every turn sends the conversation as plain text.
   let chosen = null;
   let lines = {};
+  // NO KEY, SO GRAYED. The server stamps `data-ready="no"` when nothing could
+  // answer this rider; the launcher loses its color and says why, and the window
+  // still opens, because its status line is where the link to Robots is.
+  const NEEDS_KEY = "Roadbot needs your own key. Add one under Robots.";
+  let ready = win.dataset.ready !== "no";
 
   function paintSwitch() {
     for (const b of switcher.querySelectorAll("button"))
@@ -71,7 +76,12 @@
       const res = await fetch("/api/agent/status", { credentials: "same-origin" });
       if (!res.ok) return;
       const s = await res.json();
-      status.textContent = s.line || "";
+      // BOTH WAYS, because a key can be added or removed in another tab while this
+      // page is open: no key grays the window and puts the link to Robots in the
+      // line; anything else, a spent allowance included, is the plain line.
+      setReady(!s.needsKey);
+      if (s.needsKey) needsKeyLine();
+      else status.textContent = s.line || "";
       input.disabled = !s.available;
       send.disabled = !s.available || busy;
       if (s.keys && s.keys.length > 1) {
@@ -266,9 +276,9 @@
     }
   });
 
-  // Status on the first look at the window, not on page load: a rider who never
-  // opens it costs the server nothing.
-  let looked = false;
+  // Status on each look at the window, not on page load: a rider who never opens
+  // it costs the server nothing, and one who went to Robots and came back sees
+  // the key they just stored.
   const launcher = document.createElement("button");
   launcher.type = "button";
   launcher.className = "map-ask";
@@ -280,6 +290,23 @@
   // on the launcher's yellow disc.
   launcher.innerHTML =
     '<svg viewBox="0 0 1000 1000" fill="none" aria-hidden="true"><path d="M906.213 393.068V160.163C936.742 147.853 958.333 118.007 958.333 82.9832C958.333 36.871 921.013 -0.400146 874.95 -0.400146C828.935 -0.400146 791.567 36.871 791.567 82.9344C791.567 117.958 813.158 147.755 843.688 160.114V315.301C754.052 223.223 633.153 166.317 499.8 166.317C366.447 166.317 245.598 223.224 155.913 315.351V160.164C186.442 147.806 207.985 118.008 207.985 82.9844C207.985 36.8722 170.714 -0.398894 124.65 -0.398894C78.6354 -0.398894 41.3155 36.8723 41.3155 82.9357C41.3155 117.96 62.9067 147.757 93.3876 160.115V393.071C34.5753 481.925 -0.399902 590.562 -0.399902 708.184C-0.399902 869.436 223.565 1000 499.8 1000C776.136 1000 1000 869.436 1000 708.184C1000 590.51 964.976 481.916 906.213 393.068ZM499.8 791.565C327.081 791.565 187.175 754.245 187.175 708.231C187.175 610.535 211.012 522.119 249.7 458.131C416.617 515.771 595.538 511.618 749.9 458.131C788.588 522.121 812.425 610.542 812.425 708.231C812.425 754.245 672.432 791.565 499.8 791.565Z" fill="currentColor"/><path d="M708.233 656.111C708.233 684.931 684.933 708.183 656.113 708.183C627.292 708.183 603.992 684.931 603.992 656.111C603.992 627.291 627.292 603.99 656.113 603.99C684.933 603.99 708.233 627.291 708.233 656.111Z" fill="currentColor"/><path d="M395.558 656.111C395.558 684.931 372.258 708.183 343.486 708.183C314.666 708.183 291.414 684.931 291.414 656.111C291.414 627.291 314.715 603.99 343.486 603.99C372.306 603.99 395.558 627.291 395.558 656.111Z" fill="currentColor"/></svg>';
+
+  // The same sentence the server renders for a rider with no key, built as nodes.
+  function needsKeyLine() {
+    const a = document.createElement("a");
+    a.href = "/robots#ai";
+    a.textContent = "Add one under Robots";
+    status.replaceChildren("Roadbot runs on your own Anthropic or OpenAI key. ", a, " to use\u00a0it.");
+  }
+
+  function setReady(on) {
+    ready = on;
+    win.dataset.ready = on ? "yes" : "no";
+    launcher.classList.toggle("is-off", !on);
+    launcher.title = on ? "Ask Roadbot" : NEEDS_KEY;
+    launcher.setAttribute("aria-label", on ? "Ask Roadbot" : NEEDS_KEY);
+  }
+  setReady(ready);
 
   function remember(open) {
     try {
@@ -298,10 +325,7 @@
       if (focus) launcher.focus();
       return;
     }
-    if (!looked) {
-      looked = true;
-      refreshStatus();
-    }
+    refreshStatus();
     toBottom();
     if (focus && !input.disabled) input.focus();
   }
@@ -329,7 +353,8 @@
       } catch {
         /* Minimized, then. */
       }
-      if (open) setOpen(true, false);
+      // A grayed window is not reopened unasked: it has nothing in it but the reason.
+      if (open && ready) setOpen(true, false);
     });
   }
 })();

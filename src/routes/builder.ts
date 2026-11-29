@@ -33,7 +33,7 @@ import { esc } from '../views/esc'
 import { POWERS, POWER_CHOICES, VEHICLES, VEHICLE_CHOICES, Wd, Wds, aWd, cap, wd } from '../views/vocab'
 import { TOUR_HEAD, tourScript } from '../views/tour-assets'
 import { ANTHROPIC_API_KEY, GMAPS_KEY, GMAPS_MAP_ID } from '../config'
-import { BYO_ENABLED } from '../agent/usage'
+import { BYO_ENABLED, roadbotReady } from '../agent/usage'
 import { FREE_TIER_ON } from '../agent/policy'
 import { briefFor } from '../briefs/service'
 import { briefLines } from '../briefs/policy'
@@ -726,28 +726,37 @@ async function homeSeed(userId: number): Promise<{ lat: number; lng: number; lab
 //
 //   meetDivertMi — where the Groups tab's detour dial starts (#370), clamped
 //   because the column carries no CHECK.
+//
+//   roadbot — whether Roadbot can answer this rider: false grays its launcher and
+//   its window. Not a profile column, but every builder page needs it at first
+//   paint and this is the one loader both routes share.
 type PublicStart = { lat: number; lng: number; label: string }
 type BuilderPrefs = {
   publicStart: PublicStart | null
   durationFormat: DurationFormat
   units: Units
   meetDivertMi: number
+  roadbot: boolean
 }
 
 async function builderPrefs(userId: number): Promise<BuilderPrefs> {
-  const [p] = await db
-    .select({
-      lat: userProfiles.startLat,
-      lng: userProfiles.startLng,
-      label: userProfiles.startLabel,
-      durationFormat: userProfiles.durationFormat,
-      units: userProfiles.units,
-      meetDivertMi: userProfiles.meetDivertMi,
-    })
-    .from(userProfiles)
-    .where(eq(userProfiles.userId, userId))
-    .limit(1)
+  const [[p], roadbot] = await Promise.all([
+    db
+      .select({
+        lat: userProfiles.startLat,
+        lng: userProfiles.startLng,
+        label: userProfiles.startLabel,
+        durationFormat: userProfiles.durationFormat,
+        units: userProfiles.units,
+        meetDivertMi: userProfiles.meetDivertMi,
+      })
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, userId))
+      .limit(1),
+    roadbotReady(userId),
+  ])
   return {
+    roadbot,
     publicStart:
       p?.lat == null || p?.lng == null ? null : { lat: p.lat, lng: p.lng, label: p.label?.trim() || 'Meeting point' },
     durationFormat: toDurationFormat(p?.durationFormat),
@@ -1006,22 +1015,32 @@ ${ridersAdd}          <div id="riders-body"></div>
   // agent-chat.js adds once the map exists. Only for a rider who may edit, and only
   // when this server has a free-tier key or can store a rider's own. The transcript
   // lives in the window and nowhere else.
+  //
+  // WITH NO KEY IT IS GRAYED, NOT GONE (2026-11-28). `data-ready="no"` is what
+  // agent-chat.js and _builder.scss read: the launcher loses its color, the box
+  // and the button are disabled, and the status line says why with a link to
+  // Robots, so the control still explains itself.
+  const off = prefs.roadbot ? '' : ' disabled'
   const askWindow = agentOffered
-    ? `  <section class="ask-window" id="ask-window" aria-labelledby="ask-title" hidden>
+    ? `  <section class="ask-window" id="ask-window" aria-labelledby="ask-title" data-ready="${prefs.roadbot ? 'yes' : 'no'}" hidden>
     <header class="ask-head">
       <h2 class="ask-title" id="ask-title">Roadbot</h2>
       <div class="ask-switch" id="ask-switch" role="group" aria-label="Which of your keys answers" hidden></div>
       <button type="button" class="ask-min" id="ask-min" aria-label="Minimize Roadbot" title="Minimize"></button>
     </header>
     <div class="ask-body" id="ask-body">
-      <p class="ask-status" id="ask-status" aria-live="polite"></p>
+      <p class="ask-status" id="ask-status" aria-live="polite">${
+        prefs.roadbot
+          ? ''
+          : 'Roadbot runs on your own Anthropic or OpenAI key. <a href="/robots#ai">Add one under Robots</a> to use&nbsp;it.'
+      }</p>
       <ol class="ask-log" id="ask-log" aria-live="polite"></ol>
     </div>
     <form class="ask-form" id="ask-form">
       <label class="visually-hidden" for="ask-input">Ask Roadbot</label>
       <textarea id="ask-input" rows="2" maxlength="4000" autocomplete="off"
-                placeholder="Find gas every 120 miles on day two"></textarea>
-      <button type="submit" class="btn" id="ask-send">Ask</button>
+                placeholder="Find gas every 120 miles on day two"${off}></textarea>
+      <button type="submit" class="btn" id="ask-send"${off}>Ask</button>
     </form>
     <p class="ask-note">Anything it changes is one step on Undo. It reads this ride and searches Google for places; it never deletes a ride or changes who can see it.</p>
   </section>`

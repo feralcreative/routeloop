@@ -4,7 +4,18 @@ import { and, eq, like, sql } from 'drizzle-orm'
 import { db } from '../db/index'
 import { aiKeys, aiUsage } from '../db/schema'
 import { AI_FREE_MONTHLY_USD, AI_KEY_ENCRYPTION_KEY, ANTHROPIC_API_KEY } from '../config'
-import { dayOf, FREE_TIER_ON, isProvider, monthOf, pickProvider, PROVIDERS, type FreeTierState, type Provider, type Source } from './policy'
+import {
+  dayOf,
+  FREE_TIER_ON,
+  isProvider,
+  monthOf,
+  pickProvider,
+  PROVIDERS,
+  roadbotUsable,
+  type FreeTierState,
+  type Provider,
+  type Source,
+} from './policy'
 import { LOOKS_LIKE, masterKey, open, seal } from './sealed-key'
 
 const MASTER = masterKey(AI_KEY_ENCRYPTION_KEY)
@@ -66,6 +77,13 @@ export type StoredKey = { provider: Provider; last4: string; model: string; isDe
 
 /** Every key the rider holds, in PROVIDERS order. A row whose provider this
  *  release does not know is skipped rather than trusted. */
+/** One read, for the builder's first paint. See `roadbotUsable`. */
+export async function roadbotReady(userId: number): Promise<boolean> {
+  const freeConfigured = FREE_TIER_ON && ANTHROPIC_API_KEY !== ''
+  if (freeConfigured || !BYO_ENABLED) return roadbotUsable({ storedKeys: 0, freeConfigured })
+  return roadbotUsable({ storedKeys: (await storedKeysOf(userId)).length, freeConfigured })
+}
+
 export async function storedKeysOf(userId: number): Promise<StoredKey[]> {
   const rows = await db
     .select({ provider: aiKeys.provider, last4: aiKeys.last4, model: aiKeys.model, isDefault: aiKeys.isDefault })

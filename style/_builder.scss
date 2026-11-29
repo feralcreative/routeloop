@@ -4059,6 +4059,19 @@ html.map-page:has(.map-timeline:not([hidden]) .time-profile:not([hidden])) {
       0 0 8px 4px $yield;
   }
 
+  // NO KEY STORED: the sign loses its color and most of its weight. Still a
+  // button, because pressing it is how a rider finds out why and where to fix it.
+  &.is-off {
+    filter: grayscale(1);
+    opacity: 0.55;
+
+    &:hover,
+    &:focus-visible,
+    &.is-open {
+      opacity: 0.8;
+    }
+  }
+
   @include still {
     transition: none;
   }
@@ -4200,6 +4213,23 @@ html.map-page:has(.map-timeline:not([hidden]) .time-profile:not([hidden])) {
   font-size: 0.72em;
   color: $neutral-57;
   text-wrap: pretty;
+}
+
+// The grayed window: the reason stays at full strength and the form, which is
+// disabled, is dimmed. The title and the note are still there to be read.
+.ask-window[data-ready="no"] {
+  .ask-form {
+    opacity: 0.5;
+  }
+
+  .ask-form :disabled {
+    cursor: not-allowed;
+  }
+
+  .ask-status {
+    color: inherit;
+    font-size: 0.85em;
+  }
 }
 
 // While a turn runs the map and the route list hold still: the assistant is
